@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام أرشفة المعاملات — قطاع الوقاية</title>
+<style>
+:root{
+  --navy:#15213d; --navy2:#22305a; --green:#11704f; --green2:#0c5a3f; --mint:#e3f2ec; --mint2:#cfe9de;
+  --cream:#f7f5ef; --card:#ffffff; --line:#e4e1d8; --ink:#1d2333; --muted:#6b7183;
+  --amber:#fbf0dc; --amber-ink:#8a5a12; --rose:#fbe9e7; --rose-ink:#a23b2a; --blue:#e8eefb;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:"Segoe UI","Tahoma","Noto Kufi Arabic","Arial",sans-serif;font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--green)}
+.hidden{display:none!important}
+
+/* header */
+header{background:var(--navy);color:#fff;padding:18px 28px 0}
+.hrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{flex:1;min-width:260px}
+.brand small{color:#8fd3b6;font-size:12px;letter-spacing:.3px}
+.brand h1{margin:2px 0 0;font-size:24px;font-weight:800}
+.brand p{margin:2px 0 0;color:#c3cbe0;font-size:13px}
+.conn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:#e76f51}
+.dot.ok{background:#3ecf8e}
+.btn{border:0;border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:600;background:var(--green);color:#fff;transition:.15s}
+.btn:hover{background:var(--green2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor;opacity:.9}
+.btn.light{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn.light:hover{background:#f1efe8}
+.btn.small{padding:5px 10px;font-size:13px;border-radius:8px}
+.btn.danger{background:var(--rose-ink)}
+.tabs{display:flex;gap:4px;margin-top:16px}
+.tab{background:transparent;border:0;color:#c3cbe0;padding:12px 20px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:700;font-size:15px}
+.tab.on{background:var(--cream);color:var(--navy)}
+.stats{display:flex;gap:18px;font-size:12.5px;color:#c3cbe0;margin-top:10px;flex-wrap:wrap}
+.stats b{color:#fff;font-size:15px}
+
+main{padding:22px 28px 60px;max-width:1500px;margin:0 auto}
+.banner{background:var(--amber);color:var(--amber-ink);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;font-size:14px}
+.banner.err{background:var(--rose);color:var(--rose-ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h3{margin:0 0 12px;font-size:16px;color:var(--navy)}
+.eyebrow{color:var(--green);font-size:12px;font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* steps */
+.steps{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px;font-size:13.5px;color:var(--muted)}
+.step i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--mint);color:var(--green);display:grid;place-items:center;font-weight:800;font-size:13px}
+.step.on{border-color:var(--green);color:var(--ink)}
+.step.on i{background:var(--green);color:#fff}
+.step.done i{background:var(--green);color:#fff}
+
+/* entry layout */
+.grid2{display:grid;grid-template-columns:minmax(330px,42%) 1fr;gap:18px;align-items:start}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.drop{border:2px dashed #b9c7bf;border-radius:var(--r);background:#fbfcfa;padding:26px;text-align:center;cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--green);background:var(--mint)}
+.drop .big{font-size:34px}
+.drop b{display:block;font-size:16px;margin:6px 0 2px}
+.viewer{margin-top:14px}
+.viewer canvas{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;display:block}
+.vbar{display:flex;align-items:center;gap:8px;margin-top:8px;justify-content:space-between;font-size:13px}
+.filelist{margin-top:10px;font-size:13px}
+.filelist div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.form .full{grid-column:1/-1}
+.fld label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.fld input,.fld select,.fld textarea{width:100%;border:1px solid #d6d3c9;border-radius:9px;padding:9px 11px;background:#fff;outline:none}
+.fld textarea{min-height:64px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--mint)}
+.fld.auto input,.fld.auto select,.fld.auto textarea{background:var(--mint);border-color:#9fd2bb}
+.tag{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px}
+.tag.ai{background:var(--mint);color:var(--green)}
+.tag.warn{background:var(--amber);color:var(--amber-ink)}
+.tag.bad{background:var(--rose);color:var(--rose-ink)}
+.tag.info{background:var(--blue);color:#2a4a8a}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--green);color:var(--green)}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+
+.ai-box{background:#f3f8f5;border:1px solid var(--mint2);border-radius:var(--r);padding:12px 14px;margin-bottom:14px;font-size:13.5px}
+.ai-box .row{display:flex;align-items:center;gap:10px}
+.prog{height:6px;background:#dfe9e3;border-radius:6px;overflow:hidden;margin-top:8px}
+.prog>div{height:100%;width:0;background:var(--green);transition:width .2s}
+.evidence{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--muted)}
+.evidence li{padding:2px 0}
+.evidence b{color:var(--ink)}
+
+/* serial */
+.serial{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:6px;direction:ltr}
+.seg{background:#fff;border:1px solid var(--line);border-radius:10px;text-align:center;padding:10px 4px}
+.seg .v{font-size:22px;font-weight:800;color:var(--navy);font-family:Consolas,monospace}
+.seg .l{font-size:11.5px;color:var(--muted);direction:rtl}
+.seg.hl{background:var(--green);border-color:var(--green)}
+.seg.hl .v,.seg.hl .l{color:#fff}
+.seg.empty .v{color:#c9c6bd}
+.serial-full{margin-top:10px;background:var(--mint);border-radius:10px;padding:10px;text-align:center}
+.serial-full code{font-size:18px;font-weight:800;color:var(--green2);direction:ltr;display:inline-block}
+.serial-full div{font-size:12.5px;color:var(--muted)}
+
+.docs{columns:2;column-gap:18px;font-size:13px}
+@media(max-width:700px){.docs{columns:1}}
+.docs label{display:flex;gap:8px;align-items:flex-start;break-inside:avoid;padding:3px 0;cursor:pointer}
+.docs input{margin-top:4px}
+.actions{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.msgs{margin-top:10px;font-size:13px}
+.msgs div{padding:6px 10px;border-radius:8px;margin-top:6px}
+.msgs .w{background:var(--amber);color:var(--amber-ink)}
+.msgs .e{background:var(--rose);color:var(--rose-ink)}
+.msgs .ok{background:var(--mint);color:var(--green2)}
+
+/* search */
+.sbox{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:16px;padding:6px 8px 6px 14px}
+.sbox:focus-within{border-color:var(--green)}
+.sbox input{flex:1;border:0;outline:none;font-size:19px;padding:10px 6px;background:transparent}
+.sbox .ic{font-size:22px;opacity:.6;padding-right:6px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.filters select{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:#fff;font-size:13.5px;max-width:260px}
+.qhint{font-size:12.5px;color:var(--muted);margin-top:8px}
+.qhint code{font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:5px;padding:0 5px;cursor:pointer}
+.sum{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px;font-size:13.5px;color:var(--muted)}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tbl th{background:#f1efe7;text-align:right;font-size:12.5px;color:var(--navy);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f0eee7;vertical-align:top;font-size:13.5px}
+.tbl tr.r{cursor:pointer}
+.tbl tr.r:hover td{background:#f6fbf8}
+.tbl .num{font-family:Consolas,monospace;direction:ltr;white-space:nowrap;color:var(--green2);font-weight:700}
+.snip{color:var(--muted);font-size:12.5px;margin-top:3px}
+mark{background:#ffe58f;color:inherit;border-radius:3px;padding:0 1px}
+.st{font-size:11.5px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.st.ok{background:var(--mint);color:var(--green2)}
+.st.w{background:var(--amber);color:var(--amber-ink)}
+.st.e{background:var(--rose);color:var(--rose-ink)}
+.st.n{background:#eef0f4;color:#4b5268}
+.company-card{display:flex;gap:16px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.company-card .no{background:var(--navy);color:#fff;border-radius:10px;padding:8px 12px;font-weight:800;font-size:20px;font-family:Consolas,monospace}
+.company-card h4{margin:0;font-size:16px}
+.secs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* drawer */
+.drawer{position:fixed;inset:0;background:rgba(21,33,61,.35);display:flex;justify-content:flex-start;z-index:40}
+.drawer .panel{width:min(620px,96vw);height:100%;background:var(--cream);overflow:auto;padding:22px;box-shadow:0 0 40px rgba(0,0,0,.2)}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.kv div:nth-child(odd){color:var(--muted)}
+.textbox{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;font-size:12.5px;max-height:260px;overflow:auto;color:#444}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(21,33,61,.45);display:grid;place-items:center;z-index:50;padding:20px}
+.modal .box{background:#fff;border-radius:16px;max-width:860px;width:100%;max-height:92vh;overflow:auto;padding:22px}
+.toast{position:fixed;bottom:22px;left:22px;background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;z-index:60;max-width:420px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+
+/* cover */
+.cover{border:1px solid var(--line);border-radius:14px;padding:22px;background:#fff}
+.cover .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.cover .top h2{margin:0;color:var(--navy)}
+.cover .code{background:var(--green);color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;font-family:Consolas,monospace;direction:ltr;font-size:17px}
+.cover .g{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 18px}
+.cover .g div small{display:block;color:var(--muted);font-size:11.5px}
+.cover .g div b{font-size:14px}
+.cover .foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;border-top:1px dashed var(--line);padding-top:14px;font-size:13px}
+.stamp{width:86px;height:86px;border-radius:50%;border:3px solid var(--green);color:var(--green);display:grid;place-items:center;font-weight:800;transform:rotate(-12deg)}
+
+/* indexing */
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:900px){.cards4{grid-template-columns:1fr 1fr}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.kpi b{display:block;font-size:26px;color:var(--navy)}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.loglist{max-height:220px;overflow:auto;font-size:12.5px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-family:Consolas,monospace;direction:ltr;text-align:left}
+.issues .tbl td{font-size:12.5px}
+
+@media print{
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{position:absolute;inset:0;padding:10mm}
+  .noprint{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <div class="brand">
+      <small>مشروع الأرشفة الإلكترونية · قطاع الوقاية</small>
+      <h1>نظام أرشفة المعاملات</h1>
+      <p>مكتب اعتماد مقاولي وتجار معدات الإطفاء — قوة الإطفاء العام</p>
+    </div>
+    <div class="conn">
+      <span class="pill"><span class="dot" id="connDot"></span><span id="connText">مجلد الأرشيف: غير متصل</span></span>
+      <button class="btn" id="btnPick">📁 ربط مجلد الأرشيف (OneDrive)</button>
+      <button class="btn ghost hidden" id="btnReconnect">🔄 إعادة الاتصال</button>
+      <button class="btn ghost hidden" id="btnRescan" title="إعادة قراءة كل المجلدات">↻ تحديث</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <nav class="tabs">
+    <button class="tab on" data-tab="entry">➕ إدخال معاملة</button>
+    <button class="tab" data-tab="search">🔍 البحث</button>
+    <button class="tab" data-tab="index">🧠 الفهرسة والمراجعة</button>
+  </nav>
+</header>
+
+<main>
+  <div id="bannerArea"></div>
+
+  <!-- ============ ENTRY ============ -->
+  <section id="tab-entry">
+    <div class="steps">
+      <div class="step on" id="st1"><i>١</i>رفع المعاملة</div>
+      <div class="step" id="st2"><i>٢</i>القراءة والتصنيف التلقائي</div>
+      <div class="step" id="st3"><i>٣</i>المراجعة وإصدار الرقم التسلسلي</div>
+      <div class="step" id="st4"><i>٤</i>الحفظ في ملف الشركة</div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <div class="drop" id="drop">
+            <div class="big">📄</div>
+            <b>اسحب ملف المعاملة هنا أو اضغط للاختيار</b>
+            <span class="muted small">PDF أو صور (من الجوال) — تقدر تختار أكثر من ملف وينضمون في ملف واحد</span>
+            <input type="file" id="fileInput" accept="application/pdf,image/*" multiple hidden>
+          </div>
+          <div class="filelist" id="fileList"></div>
+          <div class="viewer hidden" id="viewer">
+            <canvas id="pv"></canvas>
+            <div class="vbar">
+              <button class="btn light small" id="pvNext">التالي ‹</button>
+              <span id="pvInfo"></span>
+              <button class="btn light small" id="pvPrev">› السابق</button>
+            </div>
+            <div class="actions" style="margin-top:8px">
+              <button class="btn light small" id="btnOpenNew">فتح الملف</button>
+              <button class="btn light small" id="btnClear">🗑 مسح ورفع ملف آخر</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="ai-box hidden" id="aiBox">
+          <div class="row"><span>🤖</span><b id="aiTitle">القراءة التلقائية</b><span class="muted small" id="aiStatus"></span></div>
+          <div class="prog"><div id="aiProg"></div></div>
+          <ul class="evidence" id="aiEvidence"></ul>
+        </div>
+
+        <div class="card">
+          <h3>غلاف المعاملة</h3>
+          <div class="form">
+            <div class="fld full" id="w-company">
+              <label>الشركة <span class="tag ai hidden">مقترح</span></label>
+              <div style="display:flex;gap:8px">
+                <select id="f-company" style="flex:1"><option value="">اربط مجلد الأرشيف عشان تطلع الشركات</option></select>
+                <button class="btn light small" id="btnNewCompany" title="إضافة شركة جديدة">＋ شركة جديدة</button>
+              </div>
+              <input id="f-company-q" placeholder="🔍 فلترة قائمة الشركات (اسم أو رقم)…" autocomplete="off" style="margin-top:6px;font-size:13px;padding:6px 10px">
+              <div class="chips" id="companyChips"></div>
+            </div>
+            <div class="fld" id="w-sec">
+              <label>① القسم (المجلد الرئيسي) <span class="tag ai hidden">مقترح</span></label>
+              <select id="f-sec"></select>
+            </div>
+            <div class="fld" id="w-svc">
+              <label>② نوع الخدمة <span class="tag ai hidden">مقترح</span></label>
+              <select id="f-svc"></select>
+            </div>
+            <div class="fld" id="w-type">
+              <label><span>③ <span id="typeLabel">نوع المعدة</span></span> <span class="tag ai hidden">مقترح</span></label>
+              <select id="f-type"></select>
+              <div class="chips" id="typeChips"></div>
+            </div>
+            <div class="fld" id="w-kind">
+              <label>نوع الطلب <span class="tag ai hidden">مقترح</span></label>
+              <select id="f-kind"><option>جديد</option><option>تجديد</option><option>أخرى</option></select>
+            </div>
+            <div class="fld" id="w-date">
+              <label>تاريخ الطلب / الاعتماد <span class="tag ai hidden">مقترح</span></label>
+              <input type="date" id="f-date">
+            </div>
+            <div class="fld" id="w-exp">
+              <label>تاريخ انتهاء الاعتماد <span class="tag ai hidden">مقترح</span></label>
+              <input type="date" id="f-exp">
+            </div>
+            <div class="fld full" id="w-subject">
+              <label>موضوع الطلب <span class="tag ai hidden">مقترح</span></label>
+              <textarea id="f-subject" placeholder="مثال: اعتماد أبواب معدنية مقاومة للحريق صنع ..."></textarea>
+            </div>
+            <div class="fld" id="w-status">
+              <label>حالة المعاملة <span class="tag ai hidden">مقترح</span></label>
+              <select id="f-status"><option>معتمدة</option><option>تحت الدراسة</option><option>استيفاء ملاحظات</option><option>غير واضحة</option></select>
+            </div>
+            <div class="fld">
+              <label>من قام بالمسح / الإدخال</label>
+              <input id="f-scanner" placeholder="اسم الموظف">
+            </div>
+            <div class="fld full">
+              <label>ملاحظات (اختياري)</label>
+              <input id="f-notes" placeholder="أي ملاحظة على المعاملة">
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>الرقم التسلسلي <span class="muted small" style="font-weight:400">— يتكوّن تلقائيًا من البيانات</span></h3>
+          <div class="serial" id="serialSegs"></div>
+          <div class="serial-full"><code id="serialFull">---</code><div id="serialDesc">عبّي البيانات عشان يطلع الرقم</div><div class="small" id="savePath"></div></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>المستندات المرفقة <span class="muted small" id="docsCount"></span></h3>
+          <div class="docs" id="docsList"><span class="muted small">اختر نوع الخدمة عشان تطلع المستندات المطلوبة</span></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="btnSave" style="padding:12px 26px;font-size:16px">💾 حفظ المعاملة في الأرشيف</button>
+          <button class="btn light" id="btnRerun">🤖 أعد القراءة التلقائية</button>
+          <span class="muted small" id="saveHint"></span>
+        </div>
+        <div class="msgs" id="msgs"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SEARCH ============ -->
+  <section id="tab-search" class="hidden">
+    <div class="sbox">
+      <span class="ic">🔍</span>
+      <input id="q" placeholder="ابحث باسم الشركة، المعدة، المادة، الموضوع، أو الرقم… (مثال: مراوح سحب الدخان، Kiddie، 03-06، 230)" autocomplete="off">
+      <button class="btn light small" id="qClear">مسح</button>
+    </div>
+    <div class="qhint">أمثلة: <code>مضخات</code> <code>أبواب مقاومة 2025</code> <code>FM-200</code> <code>04-01</code> <code>الغانم</code> <code>230</code> — البحث يشمل أسماء الشركات والمعدات والمواضيع ونصوص الملفات المقروءة.</div>
+    <div class="filters">
+      <select id="ff-company"><option value="">كل الشركات</option></select>
+      <select id="ff-sec"><option value="">كل الأقسام</option></select>
+      <select id="ff-type"><option value="">كل الأنواع</option></select>
+      <select id="ff-svc"><option value="">كل الخدمات</option></select>
+      <select id="ff-year"><option value="">كل السنوات</option></select>
+      <select id="ff-status"><option value="">كل الحالات</option></select>
+      <button class="btn light small" id="ffReset">إلغاء الفلاتر</button>
+    </div>
+    <div id="companyCard"></div>
+    <div class="sum"><span id="sumText"></span><span id="sumIdx"></span></div>
+    <div id="results"></div>
+  </section>
+
+  <!-- ============ INDEX ============ -->
+  <section id="tab-index" class="hidden">
+    <div class="cards4" id="kpis"></div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div class="card">
+        <span class="eyebrow">فهرسة النصوص</span>
+        <h3>قراءة الملفات الممسوحة (OCR)</h3>
+        <p class="small muted" style="margin-top:-6px">الملفات ممسوحة صور، فالنظام يقرأ أول صفحات من كل ملف ويحفظ النص في فهرس داخل «00 الفهرس»، عشان البحث يوصل للمادة والمعدة والمصنّع داخل الملف. الفهرس مشترك: أي أحد يفهرس، الباقين يستفيدون.</p>
+        <div class="form" style="grid-template-columns:1fr 1fr">
+          <div class="fld"><label>عدد الصفحات المقروءة من كل ملف</label>
+            <select id="set-pages"><option value="1">صفحة واحدة (أسرع)</option><option value="2" selected>صفحتين</option><option value="3">3 صفحات</option><option value="5">5 صفحات</option><option value="99">كل الصفحات (بطيء)</option></select></div>
+          <div class="fld"><label>اللغات</label>
+            <select id="set-langs"><option value="ara+eng" selected>عربي + إنجليزي</option><option value="ara">عربي فقط</option></select></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnIndex">▶ ابدأ الفهرسة</button>
+          <button class="btn light hidden" id="btnStop">⏸ إيقاف</button>
+          <span class="small muted" id="idxStatus"></span>
+        </div>
+        <div class="prog"><div id="idxProg"></div></div>
+        <div class="loglist" id="idxLog" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">المراجعة والتصنيف</span>
+        <h3>فحص الأرشيف</h3>
+        <p class="small muted" style="margin-top:-6px">يطلع الملفات اللي تحتاج مراجعة: أسماء مو على نظام الترقيم، تسلسل مكرر، ملفات مكررة، سجلات بدون ملف، بيانات ناقصة، وملفات قراءتها التلقائية تقول إنها بمكان غلط.</p>
+        <div class="actions">
+          <button class="btn" id="btnAudit">🔎 افحص الأرشيف</button>
+          <button class="btn light" id="btnFillMissing">✍️ عبّي البيانات الناقصة من القراءة التلقائية</button>
+          <button class="btn light" id="btnExport">⬇ تصدير الفهرس الموحّد (Excel)</button>
+        </div>
+        <div class="issues" id="auditOut" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="drawer" class="drawer hidden"><div class="panel" id="drawerPanel"></div></div>
+<div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   نظام أرشفة المعاملات — قطاع الوقاية — قوة الإطفاء العام
+   يعمل على مجلد «أرشيف قطاع الوقاية» المتزامن مع OneDrive عبر
+   File System Access API (Microsoft Edge / Google Chrome على الكمبيوتر).
+   ===================================================================== */
+
+const LIBS = {
+  pdfjs: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfjsWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+  tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+  pdflib: 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js'
+};
+
+const NAMES = {
+  companies: 'الشركات',
+  indexDir: '00 الفهرس',
+  template: 'قالب شركة جديدة (لا تحذف)',
+  xlsx: 'فهرس الأرشيف.xlsx',
+  log: 'سجل النظام - المعاملات.csv',
+  addedCompanies: 'سجل النظام - الشركات المضافة.csv',
+  textIndex: 'نظام البحث - فهرس النصوص.json'
+};
+
+/* ---------------- codes (fallback if the Excel index can't be read) ---------------- */
+const SECTIONS = [
+  ['00','ملف الشركة الأساسي'],['01','ترخيص نشاط مقاول الإطفاء'],['02','الجهاز الفني'],['03','معدات الإطفاء'],
+  ['04','الخدمات الهندسية'],['05','المواد الكيميائية والخطرة'],['06','تصاريح الإفراج الجمركي'],['07','اعتماد منتج لمشروع'],
+  ['08','تقارير التركيب والتشغيل'],['09','تراخيص واعتمادات خاصة'],['10','تعديل البيانات'],['11','المراسلات والمخالفات']
+];
+const TYPES = {
+  '03':['طفايات الحريق','ورش طفايات الحريق','خراطيم الحريق','خراطيم الحريق مع البكرات','صناديق الحريق','رؤوس المرشات','صمامات - محابس - قوافف','أنابيب ووصلاتها','مضخات الحريق وملحقاتها','فوهات الحريق الداخلية والخارجية','أنظمة الغمر المائي','أنظمة الضباب المائي','أنظمة إنذار الحريق','أجهزة إنذار الحريق','لوحات التحكم','كاشفات الحريق','نقاط النداء اليدوية','أجهزة تنبيه الحريق (مرئية - صوتية)','إنارة الطوارئ والمخارج','أنظمة إنارة الطوارئ والمخارج','أجهزة قياس - تشغيل','معدات ملحقة لأنظمة','أنظمة إطفاء مستحدثة','معدات أو مواد إطفاء مستحدثة'],
+  '04':['مصاعد','سلالم وممرات متحركة','مراوح سحب الدخان','خوانق حريق - دخان','أبواب مقاومة للحريق','ستائر مقاومة وعازلة للحريق','أسقف - قواطع - تكسيات - عوازل','أسلاك كهربائية','أجهزة قياس - تشغيل','معدات ملحقة لأنظمة','أنظمة إطفاء مستحدثة','معدات أو مواد إطفاء مستحدثة'],
+  '05':['مواد إطفاء','مواد رغوة','مواد حماية الهياكل الحديدية','مواد سد الفراغات','مواد مبطئة لانتشار اللهب','أنظمة الرغوة','أنظمة البودرة الجافة','أنظمة البودرة الرطبة','أنظمة الوسائط النظيفة','أنظمة ثاني أكسيد الكربون','صمامات - محابس - قوافف','شبكات الغاز وملحقاتها','خزانات السوائل القابلة للاشتعال','أجهزة قياس - تشغيل','معدات ملحقة لأنظمة','أنظمة إطفاء مستحدثة','معدات أو مواد إطفاء مستحدثة']
+};
+const SUBS = {
+  '00':['الترخيص التجاري ومستخرج وزارة التجارة','قيد الوكالة التجارية والترخيص الصناعي','عقد التأسيس وتعديلاته','المفوض بالتوقيع واعتماد التوقيع','شهادة العنوان - الرقم الآلي','الوكالات والاتفاقيات مع المصنعين','تسجيل مستخدم الأنظمة الإلكترونية'],
+  '01':['ترخيص نشاط جديد','تجديد الترخيص','رفع أو خفض التصنيف','موافقة مزاولة نشاط'],
+  '02':['البطاقات المدنية وأذونات العمل','الخبرات وشهادات التدريب','اختبارات الكفاءة وعضوية جمعية المهندسين','إضافة أو إلغاء أعضاء','الهويات'],
+  '08':['تقارير إنجاز التركيب','تقارير التشغيل'],
+  '09':['ترخيص جهة فحص المصاعد والسلالم','اعتماد ورشة مطفآت حريق','اعتماد موزع منتجات وطنية','تسجيل مختبر']
+};
+// [code, name, section ('EQ' = 03/04/05 حسب المعدة), subfolder]
+const SERVICES = [
+  ['01','اعتماد منتج جديد','EQ',''],['02','تجديد اعتماد (نموذج 3)','EQ',''],['03','اعتماد منتج لمشروع','07',''],
+  ['04','تصريح إفراج جمركي','06',''],['05','ترخيص نشاط مقاول جديد','01','01'],['06','تجديد ترخيص نشاط مقاول','01','02'],
+  ['07','رفع أو خفض التصنيف','01','03'],['08','موافقة لمزاولة نشاط','01','04'],['09','إضافة أو إلغاء جهاز فني','02','04'],
+  ['10','تسجيل اختبار كفاءة','02','03'],['11','هويات الجهاز الفني','02','05'],['12','تعديل الاسم التجاري','10',''],
+  ['13','تعديل العنوان والتواصل','10',''],['14','ترخيص جهة فحص مصاعد','09','01'],['15','تجديد جهة فحص مصاعد','09','01'],
+  ['16','اعتماد ورشة مطفآت','09','02'],['17','اعتماد موزع منتجات وطنية','09','03'],['18','تسجيل مختبر','09','04'],
+  ['19','تقرير إنجاز تركيب','08','01'],['20','تقرير تشغيل','08','02'],['21','تسجيل مستخدم (نموذج 22)','00','07'],
+  ['00','بدون خدمة (مستند للشركة / مراسلة / مخالفة)','',''],
+];
+const SVC = Object.fromEntries(SERVICES.map(s=>[s[0],{code:s[0],name:s[1],sec:s[2],sub:s[3]}]));
+const SEC = Object.fromEntries(SECTIONS);
+const STATUSES = ['معتمدة','تحت الدراسة','استيفاء ملاحظات','غير واضحة'];
+
+/* keywords used both for automatic classification and for search synonyms */
+const KW = {
+ '03-01':['طفايه','طفايات','مطفاه','مطفات','مطفآت','extinguisher','extinguishers'],
+ '03-02':['ورشه','ورشة صيانه','workshop','refilling'],
+ '03-03':['خرطوم','خراطيم','fire hose','hose','layflat'],
+ '03-04':['hose reel','reel','بكره','بكرات'],
+ '03-05':['صندوق حريق','صناديق','cabinet','cabinets','cabinet type','fire cabinet'],
+ '03-06':['مرشات','مرش','رشاشات','sprinkler','sprinklers'],
+ '03-07':['صمام','صمامات','محابس','قوافف','valve','valves','check valve','alarm valve'],
+ '03-08':['انابيب','أنابيب','وصلات','pipe','pipes','fittings','grooved'],
+ '03-09':['مضخه','مضخات','pump','pumps','jockey','fire pump'],
+ '03-10':['فوهه','فوهات','nozzle','nozzles','hydrant','landing valve'],
+ '03-11':['غمر','deluge','drencher'],
+ '03-12':['ضباب','water mist','mist'],
+ '03-13':['نظام انذار','انظمه انذار','fire alarm system','addressable','conventional'],
+ '03-14':['اجهزه انذار','alarm device'],
+ '03-15':['لوحه تحكم','لوحات التحكم','control panel','panel','facp'],
+ '03-16':['كاشف','كاشفات','detector','detectors','smoke detector','heat detector'],
+ '03-17':['نقاط النداء','نقطه نداء','manual call point','call point','break glass'],
+ '03-18':['تنبيه','sounder','strobe','horn','beacon','bell'],
+ '03-19':['اناره الطوارئ','انارة طوارئ','مخارج','emergency light','emergency lighting','exit sign','exit'],
+ '03-20':['انظمه اناره','central battery'],
+ '03-21':['قياس','gauge','meter','pressure switch'],
+ '03-22':['ملحقه','ملحقات','accessories'],
+ '04-01':['مصاعد','مصعد','elevator','elevators','lift','lifts','traction','gearless'],
+ '04-02':['سلالم متحركه','السلالم المتحركه','ممرات متحركه','escalator','escalators','moving walk','travelator'],
+ '04-03':['مراوح','مروحه','سحب الدخان','fan','fans','smoke fan','smoke fans','jet fan','extract'],
+ '04-04':['خوانق','خانق','damper','dampers','fire damper','smoke damper'],
+ '04-05':['ابواب','أبواب','باب','door','doors','fire door','fire rated door','doorset'],
+ '04-06':['ستائر','ستاره','curtain','curtains','shutter','shutters'],
+ '04-07':['اسقف','أسقف','قواطع','تكسيات','تكسيه','عوازل','عازل','جبس','الواح','ألواح','cladding','gypsum','board','boards','ceiling','partition','insulation','acp','aluminium composite','panel'],
+ '04-08':['كابلات','كابل','اسلاك','أسلاك','cable','cables','wire','wires','fire resistant cable','lszh'],
+ '05-01':['مواد اطفاء','ماده اطفاء','بودره طفايات','بودره','مسحوق','extinguishing agent','extinguishing powder','powder'],
+ '05-02':['رغوه','foam','afff','ar-afff','foam concentrate'],
+ '05-03':['حمايه الهياكل','الهياكل الحديديه','intumescent','steel protection','fireproofing'],
+ '05-04':['سد الفراغات','firestop','fire stop','sealant','penetration seal'],
+ '05-05':['مبطئه','مثبط','retardant','flame retardant'],
+ '05-06':['انظمه الرغوه','foam system'],
+ '05-07':['انظمه البودره الجافه','نظام بودره جافه','dry powder system','dry chemical system'],
+ '05-08':['بودره رطبه','wet chemical','kitchen','hood','مطابخ','حمايه المطابخ'],
+ '05-09':['وسائط نظيفه','الوسائط النظيفه','clean agent','fm-200','fm200','novec','fk-5-1-12','hfc-227','flouro','fluoro','inergen','ig-541'],
+ '05-10':['ثاني اكسيد الكربون','co2','carbon dioxide'],
+ '05-12':['شبكات الغاز','شبكه غاز','غاز طبيعي','كاشف غاز','تسرب غاز','lpg','natural gas','gas detector','gas leak'],
+ '05-13':['خزانات','خزان','tank','tanks','flammable liquid'],
+};
+
+/* ---------------- tiny helpers ---------------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n, w) => String(n).padStart(w, '0');
+const NFC = s => String(s ?? '').normalize('NFC');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function norm(s){
+  return NFC(s)
+    .replace(/[‎‏‪-‮ً-ٰٟـ]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+    .replace(/[٠-٩]/g, d => d.charCodeAt(0)-1632).replace(/[۰-۹]/g, d => d.charCodeAt(0)-1776)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\-\/\.\s]/gu,' ')
+    .replace(/\s+/g,' ').trim();
+}
+const tokens = s => norm(s).split(' ').filter(Boolean);
+
+function toast(msg, ms=3500){
+  const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.add('hidden'), ms);
+}
+function loadScript(url){
+  loadScript.cache = loadScript.cache || {};
+  if (loadScript.cache[url]) return loadScript.cache[url];
+  return loadScript.cache[url] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = url; s.onload = res;
+    s.onerror = () => { delete loadScript.cache[url]; rej(new Error('تعذر تحميل مكتبة: ' + url)); };
+    document.head.appendChild(s);
+  });
+}
+async function needPdfjs(){ await loadScript(LIBS.pdfjs); pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfjsWorker; return pdfjsLib; }
+async function needXlsx(){ await loadScript(LIBS.xlsx); return XLSX; }
+async function needPdfLib(){ await loadScript(LIBS.pdflib); return PDFLib; }
+
+function fmtDate(d){ if(!d) return ''; const x = d instanceof Date ? d : new Date(d); if (isNaN(x)) return String(d); return pad(x.getDate(),2)+'/'+pad(x.getMonth()+1,2)+'/'+x.getFullYear(); }
+function isoDate(d){ if(!d) return ''; const x = d instanceof Date ? d : new Date(d); if (isNaN(x)) return ''; return x.getFullYear()+'-'+pad(x.getMonth()+1,2)+'-'+pad(x.getDate(),2); }
+function parseAnyDate(v){
+  if (!v) return null; if (v instanceof Date) return isNaN(v)?null:v;
+  if (typeof v === 'number'){ const d = new Date(Math.round((v-25569)*864e5)); return isNaN(d)?null:d; }
+  const s = norm(String(v));
+  let m = s.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/); if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+  m = s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); if (m) return new Date(+m[3], +m[2]-1, +m[1]);
+  return null;
+}
+async function sha256(buf){
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+/* CSV */
+function csvParse(text){
+  text = text.replace(/^﻿/,''); const rows=[]; let row=[], f='', q=false;
+  for (let i=0;i<text.length;i++){
+    const c=text[i];
+    if (q){ if (c==='"'){ if (text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
+    else if (c==='"') q=true;
+    else if (c===','){ row.push(f); f=''; }
+    else if (c==='\n'){ row.push(f); rows.push(row); row=[]; f=''; }
+    else if (c!=='\r') f+=c;
+  }
+  if (f!=='' || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r=>r.some(x=>x!==''));
+}
+const csvCell = v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
+const csvLine = arr => arr.map(csvCell).join(',');
+
+/* IndexedDB key/value (stores the folder handle so you don't pick it every time) */
+const kv = {
+  db: null,
+  open(){ return this.db || (this.db = new Promise((res,rej)=>{ const r = indexedDB.open('kff-archive',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); },
+  async get(k){ const db = await this.open(); return new Promise((res,rej)=>{ const t=db.transaction('kv').objectStore('kv').get(k); t.onsuccess=()=>res(t.result); t.onerror=()=>rej(t.error); }); },
+  async set(k,v){ const db = await this.open(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+};
+
+/* ---------------- file-system layer (works with any FileSystemDirectoryHandle) ---------------- */
+const FS = {
+  async child(dir, name, kind='directory', create=false){
+    const want = norm(name);
+    for await (const [n,h] of dir.entries()){ if (h.kind===kind && norm(n)===want) return h; }
+    if (!create) return null;
+    return kind==='directory' ? dir.getDirectoryHandle(NFC(name), {create:true}) : dir.getFileHandle(NFC(name), {create:true});
+  },
+  async path(root, segs, create=false){
+    let d = root;
+    for (const s of segs){ d = await FS.child(d, s, 'directory', create); if (!d) return null; }
+    return d;
+  },
+  async readText(dir, name){ const fh = await FS.child(dir, name, 'file'); if (!fh) return null; return (await fh.getFile()).text(); },
+  async readBuf(dir, name){ const fh = await FS.child(dir, name, 'file'); if (!fh) return null; return (await fh.getFile()).arrayBuffer(); },
+  async write(dir, name, data){
+    const fh = await FS.child(dir, name, 'file', true);
+    const w = await fh.createWritable(); await w.write(data); await w.close(); return fh;
+  },
+  async exists(dir, name){ return !!(await FS.child(dir, name, 'file')); },
+  async copyTree(src, dst){
+    for await (const [n,h] of src.entries()){
+      if (h.kind==='directory'){ const d = await dst.getDirectoryHandle(n, {create:true}); await FS.copyTree(h, d); }
+      else { const f = await h.getFile(); await FS.write(dst, n, await f.arrayBuffer()); }
+    }
+  }
+};
+
+/* ---------------- state ---------------- */
+const S = {
+  root: null, rootName: '', companiesDir: null, indexDir: null,
+  companies: new Map(),      // no -> {no,name,folder,classes,handle}
+  docs: [],                  // all documents (files + records)
+  docByName: new Map(),
+  xlsxRows: [], xlsxOk: false, wb: null,
+  log: [], logHeader: null,
+  textIndex: { version: 1, files: {} },
+  reqDocs: {},               // svc code -> [doc names]
+  maxSeq: 0, scanning: false, ready: false,
+};
+const LOG_HEADER = ['رقم الشركة','اسم الشركة','المجلد الرئيسي','نوع المعدة (للأقسام 03 و04 و05)','نوع الطلب','نوع الخدمة','تاريخ الطلب','تاريخ انتهاء الاعتماد أو الترخيص','موضوع الطلب','عدد الصفحات','اسم الملف','المستندات الناقصة','من قام بالمسح','تاريخ الرفع','حالة المعاملة','ملاحظات','المسار','بصمة الملف','نوع السجل'];
+
+const SERIAL_RE = /^(\d{3})-(\d{2})-(\d{2})-(\d{2})-(\d{2})-(\d{4,6})/;
+function parseSerial(name){
+  const m = NFC(name).match(SERIAL_RE); if (!m) return null;
+  return { co:m[1], sec:m[2], tt:m[3], vv:m[4], yy:m[5], seq:m[6], seqN: parseInt(m[6],10), legacy: m[6].length===4 };
+}
+const typeName = (sec, tt) => (TYPES[sec] && TYPES[sec][parseInt(tt,10)-1]) || '';
+const subName = (sec, sub) => (SUBS[sec] && SUBS[sec][parseInt(sub,10)-1]) || '';
+const secFolder = sec => sec + ' ' + (SEC[sec]||'');
+
+/* ---------------- banners ---------------- */
+function banner(html, cls=''){ $('#bannerArea').innerHTML = html ? `<div class="banner ${cls}">${html}</div>` : ''; }
+
+/* ---------------- connection ---------------- */
+async function pickFolder(){
+  if (!window.showDirectoryPicker){ banner('هذا المتصفح ما يدعم الربط بمجلد. افتح الملف في <b>Microsoft Edge</b> أو <b>Google Chrome</b> على الكمبيوتر.', 'err'); return; }
+  try{
+    const h = await window.showDirectoryPicker({ id:'kff-archive', mode:'readwrite' });
+    await connect(h, true);
+  }catch(e){ if (e.name!=='AbortError') banner('ما قدرنا نربط المجلد: '+esc(e.message), 'err'); }
+}
+async function resolveRoot(h){
+  // accept: «أرشيف قطاع الوقاية» itself, or a parent that contains it (one or two levels)
+  if (await FS.child(h, NAMES.companies)) return h;
+  for await (const [n,c] of h.entries()){
+    if (c.kind!=='directory') continue;
+    if (await FS.child(c, NAMES.companies)) return c;
+  }
+  for await (const [n,c] of h.entries()){
+    if (c.kind!=='directory') continue;
+    for await (const [n2,c2] of c.entries()){
+      if (c2.kind==='directory' && await FS.child(c2, NAMES.companies)) return c2;
+    }
+  }
+  return null;
+}
+async function connect(handle, fromPicker=false){
+  const perm = await handle.queryPermission({mode:'readwrite'});
+  if (perm!=='granted'){
+    const p2 = await handle.requestPermission({mode:'readwrite'});
+    if (p2!=='granted'){ banner('لازم توافق على صلاحية القراءة والكتابة عشان النظام يحفظ في المجلد.', 'err'); return; }
+  }
+  const root = await resolveRoot(handle);
+  if (!root){ banner('المجلد اللي اخترته ما فيه مجلد «الشركات». اختر مجلد <b>«أرشيف قطاع الوقاية»</b> من OneDrive.', 'err'); return; }
+  S.root = root; S.rootName = root.name;
+  if (fromPicker || window.__testRoot) { try{ await kv.set('root', handle); }catch(e){} }
+  S.companiesDir = await FS.child(root, NAMES.companies);
+  S.indexDir = await FS.child(root, NAMES.indexDir, 'directory', true);
+  $('#connDot').classList.add('ok');
+  $('#connText').textContent = 'متصل: ' + root.name;
+  $('#btnReconnect').classList.add('hidden'); $('#btnRescan').classList.remove('hidden');
+  $('#btnPick').textContent = '📁 تغيير المجلد';
+  banner('');
+  await loadAll();
+}
+async function tryRestore(){
+  if (!window.showDirectoryPicker){ banner('هذا المتصفح ما يدعم الربط بمجلد. افتح الملف في <b>Microsoft Edge</b> أو <b>Google Chrome</b> على الكمبيوتر.', 'err'); return; }
+  let h; try{ h = await kv.get('root'); }catch(e){}
+  if (!h){ banner('👋 أول مرة؟ اضغط <b>«ربط مجلد الأرشيف»</b> واختر مجلد <b>«أرشيف قطاع الوقاية»</b> من OneDrive الرسمي (لازم يكون OneDrive متزامن على الكمبيوتر).'); return; }
+  const p = await h.queryPermission({mode:'readwrite'});
+  if (p==='granted') return connect(h);
+  $('#btnReconnect').classList.remove('hidden');
+  $('#connText').textContent = 'آخر مجلد: ' + h.name + ' — يحتاج إعادة اتصال';
+  $('#btnReconnect').onclick = () => connect(h);
+}
+
+/* ---------------- loading the archive ---------------- */
+async function loadAll(){
+  S.ready = false;
+  setStats('جاري قراءة الفهرس…');
+  await Promise.all([loadXlsx(), loadLog(), loadTextIndex(), loadAddedCompanies()]);
+  await scanTree();
+  buildDocs();
+  S.ready = true;
+  refreshCompanyUI(); fillFilterOptions(); updateSerial(); runSearch(); renderKpis();
+  setStats();
+}
+async function loadXlsx(){
+  S.xlsxRows = []; S.xlsxOk = false;
+  try{
+    const buf = await FS.readBuf(S.indexDir, NAMES.xlsx);
+    if (!buf){ return; }
+    const X = await needXlsx();
+    const wb = X.read(buf, {cellDates:true}); S.wb = wb;
+    const sh = n => wb.Sheets[Object.keys(wb.Sheets).find(k=>norm(k)===norm(n))];
+    const rowsOf = n => sh(n) ? X.utils.sheet_to_json(sh(n), {header:1, raw:true, defval:null}) : [];
+    // companies
+    for (const r of rowsOf('الشركات').slice(1)){
+      if (!r[0]) continue; const no = pad(String(r[0]).trim(),3);
+      addCompany({ no, name: NFC(r[1]||''), folder: NFC(r[2]||''), classes: NFC(r[3]||'') });
+    }
+    // log
+    const lr = rowsOf('سجل الطلبات');
+    for (const r of lr.slice(1)){
+      if (!r[0] || !r[10]) continue;
+      S.xlsxRows.push({ co: pad(String(r[0]).trim(),3), secName: r[2], typeName: r[3], kind: r[4], svcName: r[5],
+        reqDate: parseAnyDate(r[6]), expDate: parseAnyDate(r[7]), subject: r[8]||'', pages: r[9], file: NFC(String(r[10]).trim()),
+        missing: r[11]||'', scanner: r[12]||'', uploaded: parseAnyDate(r[13]), reviewed: r[14]||'' });
+    }
+    // required documents per service (services appear in code order 01..21)
+    const rd = rowsOf('المستندات المطلوبة لكل خدمة'); const order = [];
+    for (const r of rd.slice(1)){ if (!r[0]) continue; if (!order.includes(r[0])) order.push(r[0]);
+      const code = pad(order.indexOf(r[0])+1, 2); (S.reqDocs[code] = S.reqDocs[code] || []).push(NFC(r[3]||'')); }
+    S.xlsxOk = true;
+  }catch(e){ console.warn(e); banner('ملاحظة: ما قدرنا نقرأ «فهرس الأرشيف.xlsx» ('+esc(e.message)+'). النظام بيشتغل من أسماء المجلدات والملفات.', ''); }
+}
+async function loadLog(){
+  S.log = [];
+  const t = await FS.readText(S.indexDir, NAMES.log); if (!t) return;
+  const rows = csvParse(t); const h = rows[0] || LOG_HEADER;
+  for (const r of rows.slice(1)){ const o = {}; h.forEach((k,i)=>o[k]=r[i]??''); S.log.push(o); }
+}
+async function loadAddedCompanies(){
+  const t = await FS.readText(S.indexDir, NAMES.addedCompanies); if (!t) return;
+  for (const r of csvParse(t).slice(1)){ if (r[0]) addCompany({ no: pad(r[0],3), name: NFC(r[1]||''), folder: NFC(r[2]||'') }); }
+}
+async function loadTextIndex(){
+  try{ const t = await FS.readText(S.indexDir, NAMES.textIndex); if (t){ const j = JSON.parse(t); if (j && j.files) S.textIndex = j; } }catch(e){ console.warn('text index', e); }
+}
+let _saveIdxTimer = null;
+function saveTextIndexSoon(){ clearTimeout(_saveIdxTimer); _saveIdxTimer = setTimeout(saveTextIndex, 1500); }
+async function saveTextIndex(){
+  try{
+    // merge with what colleagues may have added meanwhile
+    const t = await FS.readText(S.indexDir, NAMES.textIndex);
+    if (t){ try{ const j = JSON.parse(t); for (const [k,v] of Object.entries(j.files||{})) if (!S.textIndex.files[k]) S.textIndex.files[k] = v; }catch(e){} }
+    S.textIndex.updated = new Date().toISOString();
+    await FS.write(S.indexDir, NAMES.textIndex, JSON.stringify(S.textIndex));
+  }catch(e){ console.warn(e); toast('تعذر حفظ فهرس النصوص: '+e.message); }
+}
+function addCompany(c){
+  const cur = S.companies.get(c.no) || {};
+  S.companies.set(c.no, { ...cur, ...Object.fromEntries(Object.entries(c).filter(([k,v])=>v)), no: c.no });
+}
+
+let SCAN = [];
+async function scanTree(){
+  SCAN = []; S.scanning = true;
+  const companies = [];
+  for await (const [n,h] of S.companiesDir.entries()){
+    if (h.kind!=='directory') continue;
+    const m = NFC(n).match(/^(\d{3})\s*-\s*(.+)$/);
+    if (!m) continue;
+    companies.push({ no:m[1], name:m[2].trim(), folder:NFC(n), handle:h });
+  }
+  for (const c of companies){ const cur = S.companies.get(c.no); addCompany({ no:c.no, folder:c.folder, name: cur?.name || c.name }); S.companies.get(c.no).handle = c.handle; S.companies.get(c.no).onDisk = true; }
+  let done = 0;
+  const walk = async (dir, segs) => {
+    for await (const [n,h] of dir.entries()){
+      if (h.kind==='directory') await walk(h, segs.concat(NFC(n)));
+      else if (/\.(pdf|jpe?g|png|tiff?|heic)$/i.test(n)) SCAN.push({ segs, name: NFC(n), handle: h });
+    }
+  };
+  const pool = 12; let i = 0;
+  await Promise.all(Array.from({length:pool}, async () => {
+    while (i < companies.length){ const c = companies[i++]; try{ await walk(c.handle, [c.folder]); }catch(e){ console.warn(c.folder, e); }
+      done++; if (done%10===0) setStats(`جاري قراءة ملفات الشركات… ${done} / ${companies.length}`); }
+  }));
+  S.scanning = false;
+}
+
+function svcNameToCode(name){
+  const n = norm(name); if (!n) return '';
+  if (n.includes('موزع')) return '17';
+  if (n.includes('لمشروع')) return '03';
+  if (n.includes('تجديد اعتماد') || n.includes('نموذج رقم 3')) return '02';
+  if (n.includes('اعتماد منتج')) return '01';
+  for (const [c,o] of Object.entries(SVC)) if (norm(o.name)===n) return c;
+  return '';
+}
+function buildDocs(){
+  const docs = []; S.docByName = new Map(); let maxSeq = 0;
+  const xl = new Map(S.xlsxRows.map(r=>[r.file, r]));
+  const lg = new Map(); for (const r of S.log){ if (r['اسم الملف']) lg.set(NFC(r['اسم الملف']), r); }
+  for (const f of SCAN){
+    const coFolder = f.segs[0]; const co = coFolder.slice(0,3);
+    const secF = f.segs[1] || ''; const sec = (secF.match(/^(\d{2})/)||[])[1] || '';
+    const sub3 = f.segs[2] || ''; const t3 = (sub3.match(/^(\d{2})/)||[])[1] || '';
+    const ser = parseSerial(f.name);
+    const d = {
+      name: f.name, handle: f.handle, rel: [NAMES.companies, ...f.segs, f.name].join('/'),
+      co, sec, tt: ['03','04','05'].includes(sec) ? t3 : '00', sub: ['03','04','05'].includes(sec) ? '' : t3,
+      vv: '', yy: '', seq: '', serial: ser, source: 'file'
+    };
+    if (ser){ d.vv = ser.vv; d.yy = ser.yy; d.seq = ser.seq; if (!ser.legacy) maxSeq = Math.max(maxSeq, ser.seqN);
+      if (ser.co!==co || ser.sec!==sec || (['03','04','05'].includes(sec) && ser.tt!==t3)) d.misplaced = true; }
+    const x = xl.get(f.name), l = lg.get(f.name);
+    applyMeta(d, x, l);
+    docs.push(d); S.docByName.set(f.name, d);
+  }
+  // records in the Excel / log that have no file on disk
+  for (const r of S.xlsxRows){ const s = parseSerial(r.file); if (s && !s.legacy) maxSeq = Math.max(maxSeq, s.seqN);
+    if (!S.docByName.has(r.file) && s){ const d = { name:r.file, co:s.co, sec:s.sec, tt:s.tt, vv:s.vv, yy:s.yy, seq:s.seq, serial:s, source:'record', noFile:true };
+      applyMeta(d, r, lg.get(r.file)); docs.push(d); S.docByName.set(r.file, d); } }
+  for (const r of S.log){ const s = parseSerial(r['اسم الملف']||''); if (s && !s.legacy) maxSeq = Math.max(maxSeq, s.seqN); }
+  S.maxSeq = maxSeq;
+  for (const d of docs){ d.text = S.textIndex.files[d.rel]?.text || ''; d.hay = haystack(d); }
+  S.docs = docs;
+}
+function applyMeta(d, x, l){
+  if (x){ d.subject = x.subject; d.reqDate = x.reqDate; d.expDate = x.expDate; d.kind = x.kind; d.missing = x.missing; d.scanner = x.scanner; d.pages = x.pages; d.equip = x.typeName; if (!d.vv) d.vv = svcNameToCode(x.svcName); }
+  if (l){ const g = k => l[k]; if (g('موضوع الطلب')) d.subject = g('موضوع الطلب'); if (g('تاريخ الطلب')) d.reqDate = parseAnyDate(g('تاريخ الطلب'));
+    if (g('تاريخ انتهاء الاعتماد أو الترخيص')) d.expDate = parseAnyDate(g('تاريخ انتهاء الاعتماد أو الترخيص'));
+    if (g('نوع الطلب')) d.kind = g('نوع الطلب'); if (g('المستندات الناقصة')) d.missing = g('المستندات الناقصة');
+    if (g('من قام بالمسح')) d.scanner = g('من قام بالمسح'); if (g('حالة المعاملة')) d.status = g('حالة المعاملة');
+    if (g('ملاحظات')) d.notes = g('ملاحظات'); if (g('عدد الصفحات')) d.pages = g('عدد الصفحات'); if (g('نوع المعدة (للأقسام 03 و04 و05)')) d.equip = g('نوع المعدة (للأقسام 03 و04 و05)'); }
+  if (!d.status) d.status = d.missing ? 'استيفاء ملاحظات' : (d.subject || d.expDate ? 'معتمدة' : '');
+}
+function haystack(d){
+  const c = S.companies.get(d.co) || {};
+  const key = d.sec+'-'+d.tt;
+  const parts = [d.name, d.co, c.name, c.classes, SEC[d.sec], typeName(d.sec,d.tt), subName(d.sec,d.sub), SVC[d.vv]?.name, d.subject, d.equip, d.kind, d.status, d.missing, d.notes,
+    d.yy ? '20'+d.yy : '', (KW[key]||[]).join(' '), d.text];
+  return norm(parts.filter(Boolean).join(' \n '));
+}
+
+function setStats(msg){
+  if (msg){ $('#stats').innerHTML = `<span>${esc(msg)}</span>`; return; }
+  const files = S.docs.filter(d=>!d.noFile).length;
+  const cos = new Set(S.docs.filter(d=>!d.noFile).map(d=>d.co)).size;
+  const idx = S.docs.filter(d=>d.text).length;
+  $('#stats').innerHTML = `<span><b>${files}</b> معاملة</span><span><b>${cos}</b> شركة فيها معاملات</span><span><b>${S.companies.size}</b> شركة بالقائمة</span><span><b>${idx}</b> ملف مقروء نصه</span><span>المعاملة الجاية: <b style="font-family:Consolas">${pad(S.maxSeq+1,6)}</b></span>`;
+}
+
+/* ===================================================================
+   OCR + automatic classification
+   =================================================================== */
+const OCR = {
+  worker: null, langs: null,
+  async get(langs){
+    if (this.worker && this.langs===langs) return this.worker;
+    if (this.worker){ try{ await this.worker.terminate(); }catch(e){} }
+    await loadScript(LIBS.tesseract);
+    this.worker = await Tesseract.createWorker(langs.split('+'), 1, { logger: m => OCR.onlog && OCR.onlog(m) });
+    this.langs = langs; return this.worker;
+  },
+  onlog: null
+};
+async function renderPage(pdf, n, targetW=1700){
+  const page = await pdf.getPage(n);
+  const v1 = page.getViewport({scale:1});
+  const scale = Math.min(3, targetW / v1.width);
+  const vp = page.getViewport({scale});
+  const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const ctx = cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+  await page.render({canvasContext: ctx, viewport: vp}).promise;
+  return cv;
+}
+/* reads text from a PDF (text layer if it exists, otherwise OCR) */
+async function readPdfText(bytes, maxPages, langs, onStep){
+  const pdfjs = await needPdfjs();
+  const pdf = await pdfjs.getDocument({data: new Uint8Array(bytes.slice(0))}).promise;
+  const n = Math.min(pdf.numPages, maxPages);
+  let out = [];
+  for (let i=1;i<=n;i++){
+    onStep && onStep(i, n, 'text');
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    let t = tc.items.map(x=>x.str).join(' ').trim();
+    if (t.replace(/\s/g,'').length < 40){
+      onStep && onStep(i, n, 'ocr');
+      const cv = await renderPage(pdf, i);
+      const w = await OCR.get(langs);
+      const r = await w.recognize(cv);
+      t = r.data.text;
+    }
+    out.push(t.replace(/[‎‏]/g,''));
+  }
+  return { text: out.join('\n\n---- صفحة ----\n\n'), pages: pdf.numPages };
+}
+
+/* --- company matching (token IDF over the company list + learned profiles from indexed files) --- */
+let CO_TOK = null;
+const GENERIC = new Set(['شركه','مؤسسه','موءسسه','مصنع','ذ','م','م.','ذ.م.م','w.l.l','wll','co','company']);
+/* words shared by many company names: they count very little when matching */
+const WEAK = new Set(['تجاره','عامه','مقاولات','مقاولاتها','هندسيه','دوليه','عالميه','كويتيه','كويت','متحده','وطنيه','تركيب','انظمه','نظمه','معدات','مكافحه','حريق',
+  'مصاعد','سلالم','كهربائيه','متحركه','تشييد','مباني','امن','سلامه','انشاءات','ذهبيه','مجموعه','بيع','تجزئه','جمله','اعمال','صناعيه','خدمات','اطفاء',
+  'شركه','للتجاره','العامه','والمقاولات','للمقاولات','الهندسيه','الدوليه','العالميه','الكويتيه','المتحده','الوطنيه','لتركيب','ومعدات','الحريق','للمصاعد',
+  'والسلالم','الكهربائيه','ومقاولاتها','المتحركه','لتشييد','المباني','للمباني','الامن','والسلامه','الذهبيه','للبيع','بالتجزئه','بالجمله','لاعمال','الخليجيه',
+  'ميكانيكيه','الميكانيكيه','للخدمات','الخدمات','لانظمه','والمعدات','لادوات','ادوات','الانظمه','للانظمه','مشاريع','المشاريع','للمشاريع','عامه','للانشاءات']);
+const AR2LAT = {'ب':'b','ت':'t','ط':'t','ث':'t','ج':'j','غ':'j','ح':'h','ه':'h','خ':'k','ق':'k','ك':'k','د':'d','ض':'d','ذ':'z','ز':'z','ظ':'z','ر':'r','س':'s','ص':'s','ش':'s','ف':'f','ل':'l','م':'m','ن':'n'};
+const EN_COMMON = new Set('safety fire force system systems engineering engineer projects project company trading general contracting contractors international kuwait state approval request equipment elevator elevators lift lifts door doors model certificate manufacture manufacturer factory products product protection security services service group national united gulf technical technology industries industry steel cable cables smoke fans panel panels valve valves pump pumps hose reel cabinet type size test report standard series rated glass agent foam powder gas detector alarm light lights emergency exit control building works materials material store sales date page from with that this have been your other please kind regards dear subject reference letter office ministry commerce license limited corporation group holding safat shuwaikh shuwaikh hawally hawalli salmiya salmiyah farwaniya ahmadi jahra sharq mirqab qibla block street floor tower mobile email paid capital registered governmental info mail'.split(' '));
+function skelAr(t){ t = t.replace(/^(وال|ال|لل)/,'').replace(/[هة]$/,''); return [...t].map(c=>AR2LAT[c]??'').join(''); }
+function skelEn(t){ return t.toLowerCase().replace(/sh/g,'s').replace(/kh/g,'k').replace(/gh/g,'j').replace(/th/g,'t').replace(/dh/g,'z').replace(/ph/g,'f').replace(/[cq]/g,'k').replace(/g/g,'j').replace(/x/g,'ks').replace(/v/g,'f').replace(/p/g,'b').replace(/[aeiouyw]/g,'').replace(/[^a-z]/g,'').replace(/(.)\1+/g,'$1'); }
+function variants(t){ const v = new Set([t]); if (t.startsWith('و') && t.length>3) v.add(t.slice(1)); if (t.startsWith('ال') && t.length>4) v.add(t.slice(2)); if (t.startsWith('لل') && t.length>4) v.add(t.slice(2)); if (t.startsWith('وال') && t.length>5) v.add(t.slice(3)); if (t.startsWith('ل') && t.length>4) v.add(t.slice(1)); return [...v]; }
+function buildCoTok(){
+  const df = new Map(); const list = [];
+  for (const c of S.companies.values()){
+    const toks = [...new Set(tokens(c.name).filter(t=>!GENERIC.has(t) && t.length>1).map(t=>variants(t).sort((a,b)=>a.length-b.length)[0]))];
+    list.push({ c, toks }); toks.forEach(t=>df.set(t,(df.get(t)||0)+1));
+  }
+  const N = list.length || 1;
+  for (const x of list){
+    x.w = x.toks.map(t=>Math.log(1+N/(df.get(t)||1)) * (WEAK.has(t) || (df.get(t)||0) > 12 ? .12 : 1));
+    x.W = x.w.reduce((a,b)=>a+b,0) || 1;
+    x.sk = x.toks.map(t=>{ const s = skelAr(t); return (!WEAK.has(t) && s.length>=3) ? s : ''; });
+  }
+  CO_TOK = list;
+}
+function lev(a,b){ if (Math.abs(a.length-b.length)>2) return 9; const m=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ let p=m[0]; m[0]=i; for(let j=1;j<=b.length;j++){ const t=m[j]; m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1)); p=t; } } return m[b.length]; }
+function tokenFound(t, set, arr){
+  if (set.has(t)) return 1;
+  if (t.length < 5) return 0;
+  const maxd = t.length >= 8 ? 2 : 1;
+  for (const x of arr){ if (Math.abs(x.length-t.length)<=maxd && x[0]===t[0] && lev(x,t)<=maxd) return 0.8; }
+  return 0;
+}
+function matchCompany(text){
+  if (!CO_TOK) buildCoTok();
+  const lines = NFC(text).split(/\n/);
+  // the «الجهة» line (OCR often misreads it: الجهمة / الجهية / اسم الجهة)
+  const iJ = lines.findIndex(l => /(^|[\s|:])(اسم\s*)?الج[ـ]?ه[ةهيمـ]{0,2}([\s|:]|$)/.test(NFC(l).replace(/[‎‏]/g,'')) && norm(l).length > 8);
+  const lineJ = iJ>=0 ? lines[iJ] + ' ' + (lines[iJ+1]||'') : '';
+  const prep = s => { const arr = []; for (const t of tokens(s)) for (const v of variants(t)) arr.push(v); return { set: new Set(arr), arr: [...new Set(arr)] }; };
+  const all = prep(text), head = prep(lineJ);
+  const enSk = new Set((NFC(text).match(/[A-Za-z]{4,}/g)||[]).filter(w=>!EN_COMMON.has(w.toLowerCase())).map(skelEn).filter(s=>s.length>=3));
+  const page1 = prep(text.split('---- صفحة ----')[0]);
+  const scored = [];
+  for (const x of CO_TOK){
+    if (!x.toks.length) continue;
+    const run = (P) => { let s = 0, strong = 0;
+      x.toks.forEach((t,i)=>{ let f = tokenFound(t, P.set, P.arr); if (!f && x.sk[i] && enSk.has(x.sk[i])) f = .85; s += f*x.w[i]; if (x.w[i] > 1) strong += f*x.w[i]; });
+      return [(s / x.W) * Math.min(1, strong / 3.2), strong]; };
+    const A = run(all), P1 = run(page1), H = lineJ ? run(head) : [0,0];
+    const sAll = A[0] * .9, sP1 = P1[0], sH = Math.min(1, H[0] * 1.1);
+    let score = Math.max(sAll, sP1, sH);
+    if (score > .3) scored.push({ no:x.c.no, name:x.c.name, score, strong: Math.max(A[1],P1[1],H[1]), why: sH>=score && sH>0 ? 'سطر الجهة' : (sP1>=score ? 'الصفحة الأولى' : 'نص الملف') });
+  }
+  // learned profiles: rare words (e.g. English company names) seen before in files of the same company
+  const prof = profileMatch(all.set);
+  for (const p of prof){ const e = scored.find(s=>s.no===p.no); if (e) e.score = Math.min(1, e.score + p.score*.25); else if (p.score>.3) scored.push({ no:p.no, name:S.companies.get(p.no)?.name||'', score:p.score*.8, why:'تشابه مع ملفات سابقة للشركة' }); }
+  return scored.sort((a,b)=>(b.score-a.score) || ((b.strong||0)-(a.strong||0))).slice(0,5);
+}
+let PROFILES = null;
+function buildProfiles(){
+  PROFILES = new Map(); const df = new Map(); const per = new Map();
+  for (const d of S.docs){ if (!d.text) continue; const ts = new Set(tokens(d.text.split('---- صفحة ----')[0]).filter(t=>t.length>=4 && !/^\d+$/.test(t)));
+    per.set(d, ts); ts.forEach(t=>df.set(t,(df.get(t)||0)+1)); }
+  const N = per.size || 1;
+  for (const [d,ts] of per){ const m = PROFILES.get(d.co) || new Map(); for (const t of ts){ const idf = Math.log(N/(df.get(t))); if (idf > 2.5) m.set(t, idf); } PROFILES.set(d.co, m); }
+}
+function profileMatch(set){
+  if (!PROFILES) buildProfiles();
+  const res = [];
+  for (const [co, m] of PROFILES){ let s=0, tot=0; for (const [t,w] of m){ tot += w; if (set.has(t)) s += w; } if (tot && s) res.push({ no:co, score: Math.min(1, s / Math.min(tot, 40)) }); }
+  return res.sort((a,b)=>b.score-a.score).slice(0,3);
+}
+
+function detectServiceIn(nt){
+  const has = (...w) => w.some(x=>nt.includes(norm(x)));
+  if (has('موزع منتجات','موزع لمصاعد','موزع مصاعد','اعتماد موزع','كموزع','موزع')) return ['17','وجود كلمة «موزع»'];
+  if (has('اعتماد لمشروع','اعتماد منتج لمشروع','لمشروع')) return ['03','«اعتماد لمشروع»'];
+  if (has('افراج جمركي','الافراج الجمركي','بوليصه الشحن')) return ['04','«إفراج جمركي»'];
+  if (has('تقرير انجاز','انجاز تركيب')) return ['19','«تقرير إنجاز»'];
+  if (has('تقرير تشغيل','تقارير تشغيل')) return ['20','«تقرير تشغيل»'];
+  if (has('نموذج رقم 22','تسجيل مستخدم')) return ['21','«تسجيل مستخدم»'];
+  if (has('جهه فحص','جهة فحص')) return [has('تجديد')?'15':'14','«جهة فحص»'];
+  if (has('ورشه مطفات','ورشة مطفات','ورشه طفايات','ورشه تعبئه')) return ['16','«ورشة مطفآت»'];
+  if (has('تسجيل مختبر')) return ['18','«تسجيل مختبر»'];
+  if (has('رفع التصنيف','خفض التصنيف','رفع او خفض')) return ['07','«رفع/خفض التصنيف»'];
+  if (has('تجديد ترخيص نشاط','تجديد ترخيص مقاول')) return ['06','«تجديد ترخيص نشاط»'];
+  if (has('ترخيص نشاط مقاول','ترخيص مقاول اطفاء')) return ['05','«ترخيص نشاط»'];
+  if (has('مزاوله نشاط')) return ['08','«مزاولة نشاط»'];
+  if (has('اختبار كفاءه','اختبار الكفاءه')) return ['10','«اختبار كفاءة»'];
+  if (has('هويات الجهاز','استخراج هويات')) return ['11','«هويات»'];
+  if (has('اضافه جهاز','الغاء جهاز','اضافه اعضاء','الغاء اعضاء','اضافه عضو')) return ['09','«إضافة/إلغاء جهاز فني»'];
+  if (has('تعديل الاسم التجاري')) return ['12','«تعديل الاسم التجاري»'];
+  if (has('تعديل العنوان')) return ['13','«تعديل العنوان»'];
+  if (has('تجديد اعتماد','نموذج رقم 3','نموذج رقم (3)','تجديد الاعتماد')) return ['02','«تجديد اعتماد»'];
+  if (has('اعتماد جديد','request for approval','اعتماد معدات','اعتماد انظمه','اعتماد مواد','طلب اعتماد','اعتماد منتج')) return ['01','«اعتماد جديد»'];
+  return ['',''];
+}
+function detectService(text){
+  const pages = NFC(text).split('---- صفحة ----');
+  for (const p of [pages[0], text]){ const r = detectServiceIn(norm(p)); if (r[0]) return r; }
+  const nt = norm(text);
+  if (nt.includes('اعتماد') || nt.includes('نموذج دراسه')) return ['01','كلمة «اعتماد» (افتراضي)'];
+  return ['',''];
+}
+function detectTypes(text, subject){
+  const p1 = NFC(text).split('---- صفحة ----')[0];
+  const nt = ' '+norm(text)+' '+norm(p1)+' ', ns = ' '+norm(subject||'')+' ';
+  const res = [];
+  for (const [key, words] of Object.entries(KW)){
+    let s = 0; const hits = [];
+    for (const w of words){
+      const nw = norm(w); if (!nw) continue;
+      const re = new RegExp('(^|[^\\p{L}])(?:و|ب|ل|ك|ف)?(?:ال|لل)?'+nw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^\\p{L}])', 'gu');
+      const c1 = (nt.match(re)||[]).length, c2 = (ns.match(re)||[]).length;
+      if (c1||c2){ s += Math.min(c1,5) * (nw.length>6?1.5:1) + c2*6; hits.push(w); }
+    }
+    if (s) res.push({ key, sec:key.slice(0,2), tt:key.slice(3), score:s, hits });
+  }
+  return res.sort((a,b)=>b.score-a.score).slice(0,4);
+}
+function extractDates(text){
+  const lines = NFC(text).split('\n'); const labeled = [], all = [];
+  const rx = /(\d{4})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})|(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/g;
+  for (const L of lines){
+    const l = norm(L).replace(/[^\d\/\-.\s\p{L}]/gu,' ');
+    let m; const ds = [];
+    while ((m = rx.exec(l))){ const d = m[1] ? new Date(+m[1],+m[2]-1,+m[3]) : new Date(+m[6],+m[5]-1,+m[4]);
+      if (!isNaN(d) && d.getFullYear()>2010 && d.getFullYear()<2040 && d.getMonth()<12) ds.push(d); }
+    all.push(...ds);
+    if (ds.length && /تاريخ|التاريخ|الاعتماد|انتهاء/.test(l)) labeled.push(...ds.map(d=>({d, exp:/انتهاء/.test(l), line:l})));
+  }
+  let approval=null, expiry=null;
+  const src = labeled.length ? labeled.map(x=>x.d) : all;
+  if (src.length){
+    const sorted = [...src].sort((a,b)=>a-b);
+    approval = sorted[0];
+    const last = sorted[sorted.length-1];
+    if (last - approval > 300*864e5) expiry = last;
+    if (labeled.length===1 && labeled[0].exp){ expiry = labeled[0].d; approval = null; }
+  }
+  return { approval, expiry };
+}
+function extractSubject(text){
+  const pages = NFC(text).replace(/[\u200e\u200f]/g,'').split('---- صفحة ----');
+  const LBL = /الموض[ـ\s]*[سو]*\s*[و]?ع|الموضوع/;
+  const clean = l => l.replace(/الموض[ـ\s]*[سو]*\s*[و]?ع|الموضوع/g,'').replace(/^\s*(subject|re)\s*[:|]/i,'').replace(/[|:]/g,' ').replace(/\s+/g,' ').trim();
+  for (const pg of pages){
+    const lines = pg.split('\n').map(s=>s.trim()).filter(Boolean);
+    // 1) table row «الموضوع | ...» (approval letters and forms)
+    let i = lines.findIndex(l => LBL.test(l) && l.includes('|'));
+    // 2) English request line
+    if (i<0){ const k = lines.findIndex(l => /request\s+for|approval\s+of|subject\s*:/i.test(l)); if (k>=0) return clean(lines[k].replace(/^.*?(request|approval|subject)/i, m=>m.match(/(request|approval|subject)/i)[0])).slice(0,260); }
+    // 3) any line with the label
+    if (i<0) i = lines.findIndex(l => LBL.test(l));
+    if (i<0) continue;
+    let s = clean(lines[i]);
+    for (let k=1;k<=2;k++){ const nx = lines[i+k]; if (!nx || /تاريخ|الج[ـ]?ه[ةهيم]|بيانات|التاريخ|رقم ملف/.test(nx)) break; s += ' ' + clean(nx); }
+    if (s.replace(/[^\p{L}]/gu,'').length >= 8) return s.slice(0, 260).trim();
+  }
+  return '';
+}
+function detectStatus(nt){
+  if (nt.includes(norm('استيفاء'))) return 'استيفاء ملاحظات';
+  const letter = /(اعتماد جديد|تجديد اعتماد|اعتماد لمشروع|تاريخ انتهاء)/.test(nt);
+  if (!letter && nt.includes(norm('نموذج دراسه'))) return 'تحت الدراسة';
+  if (letter) return 'معتمدة';
+  return '';
+}
+function classify(text){
+  const nt = norm(text);
+  const companies = matchCompany(text);
+  const subject = extractSubject(text);
+  const [svc, svcWhy] = detectService(text);
+  const types = detectTypes(text, subject);
+  const dates = extractDates(text);
+  const status = detectStatus(nt);
+  let sec = '', tt = '', sub = '';
+  const s = SVC[svc];
+  if (s && s.sec && s.sec!=='EQ'){ sec = s.sec; sub = s.sub; }
+  if ((!s || s.sec==='EQ') && types[0]){ sec = types[0].sec; tt = types[0].tt; }
+  let kind = 'جديد'; if (['02','06','15'].includes(svc) || (svc==='17' && nt.includes('تجديد'))) kind = 'تجديد'; else if (!svc || ['00','09','10','11','12','13','19','20'].includes(svc)) kind = svc ? 'أخرى' : 'جديد';
+  return { companies, subject, svc, svcWhy, types, sec, tt, sub, dates, status, kind };
+}
+
+/* ===================================================================
+   ENTRY TAB
+   =================================================================== */
+const E = { files: [], bytes: null, pdf: null, page: 1, text: '', sugg: null, sha: '', pages: 0, busy: false, objUrl: null };
+
+function fillSelect(sel, items, placeholder){ sel.innerHTML = (placeholder?`<option value="">${esc(placeholder)}</option>`:'') + items.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join(''); }
+/* each choice depends on the one before it: section → service → equipment type / subfolder */
+const SEC_SVCS = {'00':['21','00'],'01':['05','06','07','08'],'02':['09','10','11'],'03':['01','02'],'04':['01','02'],'05':['01','02'],
+  '06':['04'],'07':['03'],'08':['19','20'],'09':['14','15','16','17','18'],'10':['12','13'],'11':['00']};
+function updateSvcSelect(keep){
+  const sec = $('#f-sec').value, sel = $('#f-svc'); const prev = keep ?? sel.value;
+  if (!sec){ fillSelect(sel, [], 'اختر القسم أول'); sel.disabled = true; return; }
+  const list = SEC_SVCS[sec] || [];
+  fillSelect(sel, list.map(c=>[c, c+' — '+SVC[c].name]), list.length>1 ? 'اختر نوع الخدمة' : null); sel.disabled = false;
+  if (list.includes(prev)) sel.value = prev; else if (list.length===1) sel.value = list[0]; else sel.value = '';
+}
+function initEntryForm(){
+  fillSelect($('#f-sec'), SECTIONS.map(s=>[s[0], s[0]+' — '+s[1]]), 'اختر القسم');
+  updateSvcSelect(); updateTypeSelect();
+  $('#f-company-q').addEventListener('input', ()=>renderCompanyOptions());
+  $('#f-scanner').value = localStorage.getItem('kff-scanner') || '';
+  ['f-company','f-svc','f-sec','f-type','f-kind','f-date','f-exp','f-subject','f-status','f-scanner','f-notes'].forEach(id=>{
+    const el = $('#'+id); el.addEventListener('input', ()=>{ el.closest('.fld')?.classList.remove('auto'); el.closest('.fld')?.querySelector('.tag.ai')?.classList.add('hidden'); onFormChange(id); });
+    el.addEventListener('change', ()=>onFormChange(id));
+  });
+}
+function updateTypeSelect(keep){
+  const sec = $('#f-sec').value, svc = $('#f-svc').value, sel = $('#f-type'); const prev = keep ?? sel.value;
+  const fixedSub = SUBS[sec] && SVC[svc]?.sub && SVC[svc].sec===sec ? SVC[svc].sub : '';
+  if (!sec || !svc){ $('#typeLabel').textContent = 'نوع المعدة'; fillSelect(sel, [], sec ? 'اختر نوع الخدمة أول' : 'اختر القسم أول'); sel.disabled = true; return; }
+  if (TYPES[sec]){ $('#typeLabel').textContent = 'نوع المعدة'; fillSelect(sel, TYPES[sec].map((n,i)=>[pad(i+1,2), pad(i+1,2)+' — '+n]), 'اختر نوع المعدة'); sel.disabled = false; }
+  else if (SUBS[sec]){ $('#typeLabel').textContent = fixedSub ? 'المجلد الفرعي (يتحدد من الخدمة)' : 'المجلد الفرعي';
+    fillSelect(sel, SUBS[sec].map((n,i)=>[pad(i+1,2), pad(i+1,2)+' — '+n]), fixedSub ? 'اختر المجلد الفرعي' : 'بدون مجلد فرعي (داخل القسم مباشرة)'); sel.disabled = !!fixedSub; if (fixedSub){ sel.value = fixedSub; return; } }
+  else { $('#typeLabel').textContent = 'نوع المعدة'; fillSelect(sel, [], 'لا يوجد — هذي الخدمة ما فيها معدات'); sel.disabled = true; return; }
+  if (prev && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
+}
+function onFormChange(id){
+  if (id==='f-sec'){ updateSvcSelect(); updateTypeSelect(); renderDocsChecklist(); }
+  if (id==='f-svc'){
+    const s = SVC[$('#f-svc').value];
+    const t = E.sugg?.types?.find(x=>x.sec===$('#f-sec').value);
+    updateTypeSelect(t ? t.tt : undefined);
+    if (['02','06','15'].includes(s?.code)) $('#f-kind').value = 'تجديد';
+    renderDocsChecklist();
+  }
+  if (id==='f-scanner') localStorage.setItem('kff-scanner', $('#f-scanner').value);
+  updateSerial();
+}
+function companyFromInput(){ const v = $('#f-company').value; return v ? (S.companies.get(v) || null) : null; }
+function setCompany(no){ const c = S.companies.get(no); if (!c) return; if (![...$('#f-company').options].some(o=>o.value===no)){ $('#f-company-q').value=''; renderCompanyOptions(); }
+  $('#f-company').value = no; updateSerial(); renderCompanyChips(); }
+function renderCompanyOptions(){
+  const sel = $('#f-company'), cur = sel.value, q = norm($('#f-company-q').value);
+  const list = [...S.companies.values()].sort((a,b)=>a.no.localeCompare(b.no)).filter(c => !q || c.no.startsWith(q) || norm(c.name).includes(q) || c.no===cur);
+  fillSelect(sel, list.map(c=>[c.no, c.no+' - '+c.name]), S.companies.size ? (q ? `اختر من ${list.length} نتيجة` : 'اختر الشركة') : 'اربط مجلد الأرشيف عشان تطلع الشركات');
+  if (cur && list.some(c=>c.no===cur)) sel.value = cur;
+  else if (q && list.length===1) { sel.value = list[0].no; updateSerial(); }
+}
+function refreshCompanyUI(){ CO_TOK = null; PROFILES = null; renderCompanyOptions(); }
+function renderCompanyChips(){
+  const box = $('#companyChips'); const cand = E.sugg?.companies || [];
+  const cur = companyFromInput()?.no;
+  box.innerHTML = cand.map(c=>`<span class="chip ${c.no===cur?'on':''}" data-no="${c.no}" title="${esc(c.why)}">${c.no} · ${esc(c.name.slice(0,38))} <b>${Math.round(c.score*100)}%</b></span>`).join('');
+  box.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{ setCompany(ch.dataset.no); markAuto('w-company', false); });
+}
+function renderTypeChips(){
+  const box = $('#typeChips'); const t = (E.sugg?.types||[]).slice(0,3);
+  if (!['03','04','05'].includes($('#f-sec').value)){ box.innerHTML=''; return; }
+  box.innerHTML = t.map(x=>`<span class="chip" data-sec="${x.sec}" data-tt="${x.tt}" title="${esc(x.hits.join('، '))}">${x.sec}-${x.tt} ${esc(typeName(x.sec,x.tt))}</span>`).join('');
+  box.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{ $('#f-sec').value = ch.dataset.sec; updateSvcSelect(); updateTypeSelect(ch.dataset.tt); renderDocsChecklist(); updateSerial(); });
+}
+function markAuto(wid, on=true){ const w = $('#'+wid); if (!w) return; w.classList.toggle('auto', on); w.querySelector('.tag.ai')?.classList.toggle('hidden', !on); }
+
+function currentForm(){
+  const c = companyFromInput();
+  const sec = $('#f-sec').value, svc = $('#f-svc').value;
+  let tt = '00', sub = '';
+  if (TYPES[sec]) tt = $('#f-type').value || ''; else if (SUBS[sec]) sub = $('#f-type').value || '';
+  const date = $('#f-date').value ? new Date($('#f-date').value) : null;
+  const yy = date ? pad(date.getFullYear()%100,2) : pad(new Date().getFullYear()%100,2);
+  return { c, sec, tt, sub, svc, yy, date, exp: $('#f-exp').value ? new Date($('#f-exp').value) : null,
+    kind: $('#f-kind').value, subject: $('#f-subject').value.trim(), status: $('#f-status').value,
+    scanner: $('#f-scanner').value.trim(), notes: $('#f-notes').value.trim() };
+}
+function validate(f){
+  const errs = [], warns = [];
+  if (!E.bytes) errs.push('ارفع ملف المعاملة.');
+  if (!f.c) errs.push('اختر الشركة من القائمة (أو أضف شركة جديدة).');
+  if (!f.sec) errs.push('اختر القسم.');
+  if (!f.svc) errs.push('اختر نوع الخدمة.');
+  if (TYPES[f.sec] && !f.tt) errs.push('اختر نوع المعدة.');
+  const s = SVC[f.svc];
+  if (s && s.sec==='EQ' && !['03','04','05'].includes(f.sec)) errs.push('خدمة «'+s.name+'» لازم تكون في قسم 03 أو 04 أو 05 حسب المعدة.');
+  if (s && s.sec && s.sec!=='EQ' && s.sec!==f.sec) warns.push('خدمة «'+s.name+'» مكانها الطبيعي قسم '+s.sec+' — '+SEC[s.sec]+'.');
+  if (!f.date) warns.push('ما فيه تاريخ طلب — السنة بتنحسب من السنة الحالية.');
+  if (!f.subject) warns.push('موضوع الطلب فاضي — يفضّل تكتبه عشان يسهل البحث.');
+  return { errs, warns };
+}
+function serialOf(f, seq){ return [f.c?.no||'---', f.sec||'--', TYPES[f.sec] ? (f.tt||'--') : '00', f.svc||'--', f.yy||'--', seq].join('-'); }
+function targetSegs(f){
+  const segs = [NAMES.companies, f.c?.folder || (f.c ? f.c.no+' - '+f.c.name : '???'), secFolder(f.sec)];
+  if (TYPES[f.sec] && f.tt) segs.push(f.tt + ' ' + typeName(f.sec, f.tt));
+  else if (SUBS[f.sec] && f.sub) segs.push(f.sub + ' ' + subName(f.sec, f.sub));
+  return segs;
+}
+function updateSerial(){
+  const f = currentForm(); const seq = pad(S.maxSeq+1, 6);
+  const segs = [[f.c?.no,'الشركة','رقم الشركة'],[f.sec,'القسم','المجلد الرئيسي'],[TYPES[f.sec]?f.tt:(f.sec?'00':''),'النوع','نوع المعدة'],[f.svc,'الخدمة','نوع الطلب'],[f.yy,'السنة','سنة التقديم'],[S.ready?seq:'','التسلسل','تلقائي']];
+  $('#serialSegs').innerHTML = segs.map((s,i)=>`<div class="seg ${s[0]?'':'empty'} ${i===3&&s[0]?'hl':''}"><div class="v">${esc(s[0]||'--')}</div><div class="l">${s[1]}</div></div>`).join('');
+  const code = serialOf(f, S.ready ? seq : '------');
+  $('#serialFull').textContent = code;
+  const parts = [];
+  if (f.c) parts.push('الشركة '+f.c.no); if (f.sec) parts.push('قسم '+SEC[f.sec]);
+  if (TYPES[f.sec] && f.tt) parts.push(typeName(f.sec,f.tt)); if (SUBS[f.sec] && f.sub) parts.push(subName(f.sec,f.sub));
+  if (f.svc) parts.push(SVC[f.svc]?.name); if (f.date) parts.push('سنة '+f.date.getFullYear());
+  $('#serialDesc').textContent = parts.length ? parts.join('، ') : 'عبّي البيانات عشان يطلع الرقم';
+  $('#savePath').textContent = f.c && f.sec ? '📂 ينحفظ في: ' + targetSegs(f).slice(1).join(' / ') : '';
+  const v = validate(f);
+  $('#btnSave').disabled = !S.ready || v.errs.length>0 || E.busy;
+  $('#saveHint').textContent = !S.ready ? 'اربط مجلد الأرشيف أول' : (v.errs[0] || '');
+  $('#st3').classList.toggle('on', !!E.bytes);
+  renderTypeChips();
+}
+function renderDocsChecklist(){
+  const svc = $('#f-svc').value; const list = S.reqDocs[svc] || [];
+  const box = $('#docsList');
+  if (!svc){ box.innerHTML = '<span class="muted small">اختر نوع الخدمة عشان تطلع المستندات المطلوبة</span>'; $('#docsCount').textContent=''; return; }
+  if (!list.length){ box.innerHTML = '<span class="muted small">ما فيه قائمة مستندات لهالخدمة في ملف الفهرس.</span>'; $('#docsCount').textContent=''; return; }
+  box.innerHTML = list.map((d,i)=>`<label><input type="checkbox" data-i="${i}" checked> <span>${esc(d)}</span></label>`).join('');
+  const upd = () => { const all = box.querySelectorAll('input'); const ok = [...all].filter(x=>x.checked).length; $('#docsCount').textContent = `— مكتملة ${ok} من ${all.length}`; };
+  box.querySelectorAll('input').forEach(x=>x.onchange=upd); upd();
+}
+function missingDocs(){ return [...$('#docsList').querySelectorAll('input')].filter(x=>!x.checked).map(x=>x.nextElementSibling.textContent).join(' · '); }
+
+/* --- file intake --- */
+async function onFiles(list){
+  const files = [...list].filter(f=>/pdf|image/.test(f.type) || /\.(pdf|jpe?g|png)$/i.test(f.name));
+  if (!files.length) return toast('الملف لازم يكون PDF أو صورة');
+  E.files = files;
+  $('#fileList').innerHTML = files.map(f=>`<div><span>${esc(f.name)}</span><span class="muted">${(f.size/1024/1024).toFixed(2)} MB</span></div>`).join('');
+  try{
+    E.bytes = await combineToPdf(files);
+  }catch(e){ return toast('تعذر تجهيز الملف: '+e.message, 6000); }
+  E.sha = await sha256(E.bytes);
+  await showPreview();
+  $('#st1').classList.add('done'); $('#st2').classList.add('on');
+  checkDuplicate();
+  updateSerial();
+  runAutoRead();
+}
+async function combineToPdf(files){
+  if (files.length===1 && /pdf$/i.test(files[0].type || files[0].name)) return await files[0].arrayBuffer();
+  const { PDFDocument } = await needPdfLib();
+  const out = await PDFDocument.create();
+  for (const f of files){
+    const buf = await f.arrayBuffer();
+    if (/pdf$/i.test(f.type || f.name)){ const src = await PDFDocument.load(buf, {ignoreEncryption:true}); const pages = await out.copyPages(src, src.getPageIndices()); pages.forEach(p=>out.addPage(p)); continue; }
+    let img;
+    if (/png/i.test(f.type)) img = await out.embedPng(buf);
+    else if (/jpe?g/i.test(f.type)) img = await out.embedJpg(buf);
+    else { const bmp = await createImageBitmap(new Blob([buf])); const cv = document.createElement('canvas'); cv.width=bmp.width; cv.height=bmp.height; cv.getContext('2d').drawImage(bmp,0,0);
+      const jb = await new Promise(r=>cv.toBlob(r,'image/jpeg',.9)); img = await out.embedJpg(await jb.arrayBuffer()); }
+    const W = 595, H = 842, r = Math.min(W/img.width, H/img.height);
+    const page = out.addPage([W,H]); page.drawImage(img, { x:(W-img.width*r)/2, y:(H-img.height*r)/2, width:img.width*r, height:img.height*r });
+  }
+  return (await out.save()).buffer;
+}
+async function showPreview(){
+  const pdfjs = await needPdfjs();
+  E.pdf = await pdfjs.getDocument({data:new Uint8Array(E.bytes.slice(0))}).promise;
+  E.pages = E.pdf.numPages; E.page = 1;
+  $('#viewer').classList.remove('hidden'); $('#drop').classList.add('hidden');
+  await drawPage();
+}
+async function drawPage(){
+  const cv = await renderPage(E.pdf, E.page, 1100);
+  const t = $('#pv'); t.width = cv.width; t.height = cv.height; t.getContext('2d').drawImage(cv,0,0);
+  $('#pvInfo').textContent = `صفحة ${E.page} من ${E.pages}`;
+}
+function checkDuplicate(){
+  const dup = Object.entries(S.textIndex.files).find(([k,v])=>v.sha===E.sha);
+  if (dup) addMsg('w', '⚠️ نفس هذا الملف بالضبط موجود في الأرشيف: ' + dup[0].split('/').slice(1).join(' / '));
+}
+function addMsg(cls, text){ const d = document.createElement('div'); d.className = cls; d.textContent = text; $('#msgs').appendChild(d); }
+
+async function runAutoRead(){
+  if (!E.bytes) return;
+  E.busy = true; $('#aiBox').classList.remove('hidden'); $('#aiEvidence').innerHTML=''; $('#aiProg').style.width='3%';
+  $('#aiTitle').textContent = 'القراءة التلقائية'; $('#aiStatus').textContent = 'جاري تحميل أداة القراءة…';
+  const pages = Math.min(3, E.pages || 3);
+  OCR.onlog = m => { if (m.status==='recognizing text') $('#aiProg').style.width = Math.round(10 + 80*((OCR._p-1+m.progress)/OCR._n)) + '%';
+    else if (/load|initializ/.test(m.status)) $('#aiStatus').textContent = 'تجهيز اللغة العربية والإنجليزية (أول مرة تاخذ دقيقة)…'; };
+  try{
+    const r = await readPdfText(E.bytes, pages, $('#set-langs').value || 'ara+eng', (i,n,kind)=>{ OCR._p=i; OCR._n=n; $('#aiStatus').textContent = (kind==='ocr'?'يقرأ الصفحة ':'يفحص الصفحة ')+i+' من '+n+'…'; });
+    E.text = r.text;
+    const sg = classify(E.text); E.sugg = sg;
+    applySuggestions(sg);
+    $('#aiProg').style.width='100%'; $('#aiStatus').textContent = 'خلصت القراءة — راجع البيانات المظللة بالأخضر قبل الحفظ';
+    $('#st2').classList.add('done');
+  }catch(e){
+    console.error(e); $('#aiStatus').textContent = 'تعذرت القراءة التلقائية ('+e.message+') — عبّي البيانات يدويًا.';
+  }
+  E.busy = false; updateSerial();
+}
+function applySuggestions(sg){
+  const ev = [];
+  const top = sg.companies[0];
+  if (top && top.score >= .55){ setCompany(top.no); markAuto('w-company'); ev.push(`<li><b>الشركة:</b> ${esc(top.no+' - '+top.name)} — تطابق ${Math.round(top.score*100)}% (${esc(top.why)})</li>`); }
+  else ev.push('<li><b>الشركة:</b> ما تأكدنا منها — اختر من الاقتراحات أو اكتب الاسم</li>');
+  renderCompanyChips();
+  if (sg.sec){ $('#f-sec').value = sg.sec; markAuto('w-sec'); }
+  updateSvcSelect(sg.svc || '');
+  if (sg.svc && $('#f-svc').value===sg.svc){ markAuto('w-svc'); ev.push(`<li><b>الخدمة:</b> ${esc(SVC[sg.svc].name)} — بسبب ${esc(sg.svcWhy)}</li>`); }
+  updateTypeSelect(sg.tt || sg.sub || '');
+  if ((sg.tt || sg.sub) && $('#f-type').value) markAuto('w-type');
+  if (sg.types[0]) ev.push(`<li><b>المعدة:</b> ${esc(typeName(sg.types[0].sec, sg.types[0].tt))} — كلمات: ${esc(sg.types[0].hits.slice(0,4).join('، '))}</li>`);
+  $('#f-kind').value = sg.kind; markAuto('w-kind');
+  if (sg.dates.approval){ $('#f-date').value = isoDate(sg.dates.approval); markAuto('w-date'); }
+  if (sg.dates.expiry){ $('#f-exp').value = isoDate(sg.dates.expiry); markAuto('w-exp'); }
+  if (sg.dates.approval || sg.dates.expiry) ev.push(`<li><b>التواريخ:</b> ${fmtDate(sg.dates.approval)||'—'} ← ${fmtDate(sg.dates.expiry)||'—'}</li>`);
+  if (sg.subject){ $('#f-subject').value = sg.subject; markAuto('w-subject'); }
+  if (sg.status){ $('#f-status').value = sg.status; markAuto('w-status'); }
+  $('#aiEvidence').innerHTML = ev.join('');
+  renderDocsChecklist(); updateSerial();
+}
+function clearEntry(){
+  Object.assign(E, { files:[], bytes:null, pdf:null, page:1, text:'', sugg:null, sha:'', pages:0 });
+  $('#viewer').classList.add('hidden'); $('#drop').classList.remove('hidden'); $('#fileList').innerHTML=''; $('#aiBox').classList.add('hidden');
+  $('#msgs').innerHTML=''; $('#fileInput').value='';
+  ['f-company-q','f-date','f-exp','f-subject','f-notes'].forEach(id=>$('#'+id).value='');
+  renderCompanyOptions(); $('#f-company').value=''; $('#f-sec').value=''; updateSvcSelect(); updateTypeSelect(); $('#f-kind').value='جديد'; $('#f-status').value='معتمدة';
+  $$('.fld').forEach(f=>{ f.classList.remove('auto'); f.querySelector('.tag.ai')?.classList.add('hidden'); });
+  $('#companyChips').innerHTML=''; $('#typeChips').innerHTML='';
+  ['st1','st2','st3','st4'].forEach((s,i)=>{ $('#'+s).classList.remove('done'); $('#'+s).classList.toggle('on', i===0); });
+  renderDocsChecklist(); updateSerial();
+}
+
+/* --- save --- */
+async function saveEntry(){
+  const f = currentForm(); const v = validate(f);
+  if (v.errs.length){ $('#msgs').innerHTML=''; v.errs.forEach(e=>addMsg('e', e)); return; }
+  if (v.warns.length){
+    const ok = await confirmModal('تنبيهات قبل الحفظ', v.warns.map(w=>'• '+w).join('\n') + '\n\nتبي تكمل الحفظ؟');
+    if (!ok) return;
+  }
+  E.busy = true; $('#btnSave').disabled = true; $('#btnSave').textContent = '⏳ جاري الحفظ…';
+  try{
+    // 1) fresh sequence: re-read the shared log in case a colleague saved meanwhile
+    await loadLog(); let seqN = S.maxSeq + 1;
+    for (const r of S.log){ const s = parseSerial(r['اسم الملف']||''); if (s && !s.legacy) seqN = Math.max(seqN, s.seqN+1); }
+    // 2) target folder (company folder created from the template if missing)
+    let coDir = f.c.handle || await FS.child(S.companiesDir, f.c.folder || (f.c.no+' - '+f.c.name));
+    if (!coDir){ coDir = await createCompanyFolder(f.c); }
+    const segs = targetSegs(f).slice(2);
+    const dir = await FS.path(coDir, segs, true);
+    let name;
+    for (;;){ name = serialOf(f, pad(seqN,6)) + '.pdf'; if (!(await FS.exists(dir, name)) && !S.docByName.has(name)) break; seqN++; }
+    // 3) write the PDF
+    const fh = await FS.write(dir, name, E.bytes);
+    const rel = [NAMES.companies, f.c.folder || coDir.name, ...segs, name].join('/');
+    // 4) log row
+    const row = {
+      'رقم الشركة': f.c.no, 'اسم الشركة': f.c.name, 'المجلد الرئيسي': secFolder(f.sec),
+      'نوع المعدة (للأقسام 03 و04 و05)': TYPES[f.sec] ? typeName(f.sec, f.tt) : (SUBS[f.sec] && f.sub ? subName(f.sec,f.sub) : ''),
+      'نوع الطلب': f.kind, 'نوع الخدمة': SVC[f.svc]?.name || '', 'تاريخ الطلب': isoDate(f.date), 'تاريخ انتهاء الاعتماد أو الترخيص': isoDate(f.exp),
+      'موضوع الطلب': f.subject, 'عدد الصفحات': E.pages, 'اسم الملف': name, 'المستندات الناقصة': missingDocs(), 'من قام بالمسح': f.scanner,
+      'تاريخ الرفع': isoDate(new Date()), 'حالة المعاملة': f.status, 'ملاحظات': f.notes, 'المسار': rel, 'بصمة الملف': E.sha, 'نوع السجل': 'جديد'
+    };
+    await appendLog(row);
+    // 5) text index
+    S.textIndex.files[rel] = { size: E.bytes.byteLength, sha: E.sha, pages: E.pages, text: E.text, at: new Date().toISOString(), by: f.scanner };
+    await saveTextIndex();
+    // 6) in-memory doc
+    const ser = parseSerial(name);
+    const d = { name, handle: fh, rel, co:f.c.no, sec:f.sec, tt: TYPES[f.sec]?f.tt:'00', sub:f.sub, vv:f.svc, yy:ser.yy, seq:ser.seq, serial:ser, source:'file', text:E.text };
+    applyMeta(d, null, row); d.hay = haystack(d); S.docs.push(d); S.docByName.set(name, d);
+    S.maxSeq = Math.max(S.maxSeq, seqN); PROFILES = null;
+    $('#st4').classList.add('done');
+    setStats(); fillFilterOptions(); runSearch(); renderKpis();
+    showCover(d, row);
+    clearEntry();
+  }catch(e){ console.error(e); addMsg('e', 'تعذر الحفظ: ' + e.message); }
+  E.busy = false; $('#btnSave').textContent = '💾 حفظ المعاملة في الأرشيف'; updateSerial();
+}
+async function appendLog(row){
+  const t = await FS.readText(S.indexDir, NAMES.log);
+  let head = LOG_HEADER, body = '';
+  if (t){ const rows = csvParse(t); head = rows[0] && rows[0].length ? rows[0] : LOG_HEADER; for (const k of LOG_HEADER) if (!head.includes(k)) head.push(k); body = rows.slice(1).map(csvLine).join('\r\n'); }
+  const line = csvLine(head.map(k=>row[k]??''));
+  const out = '﻿' + csvLine(head) + '\r\n' + (body ? body + '\r\n' : '') + line + '\r\n';
+  await FS.write(S.indexDir, NAMES.log, out);
+  S.log.push(row);
+}
+async function createCompanyFolder(c){
+  const folder = c.folder || (c.no + ' - ' + c.name);
+  const dir = await S.companiesDir.getDirectoryHandle(NFC(folder), {create:true});
+  const tpl = await FS.child(S.root, NAMES.template);
+  if (tpl) await FS.copyTree(tpl, dir);
+  else { for (const [code] of SECTIONS){ const sd = await dir.getDirectoryHandle(secFolder(code), {create:true});
+      for (const [i,n] of (TYPES[code]||SUBS[code]||[]).entries()) await sd.getDirectoryHandle(pad(i+1,2)+' '+n, {create:true}); } }
+  c.folder = folder; c.handle = dir; c.onDisk = true; return dir;
+}
+
+/* --- new company --- */
+async function newCompanyDialog(){
+  if (!S.ready) return toast('اربط مجلد الأرشيف أول');
+  const nextNo = pad(Math.max(0, ...[...S.companies.keys()].map(n=>parseInt(n,10)||0)) + 1, 3);
+  const html = `<h3 style="margin-top:0">إضافة شركة جديدة</h3>
+    <p class="small muted">قبل الإضافة تأكد إن الشركة مو موجودة باسم ثاني أو بالإنجليزي. النظام ينشئ مجلدها من «قالب شركة جديدة».</p>
+    <div class="fld"><label>اسم الشركة (كما في الترخيص)</label><input id="nc-name" placeholder="شركة ..."></div>
+    <div class="chips" id="nc-similar"></div>
+    <div class="fld" style="margin-top:10px"><label>رقم الشركة الجديد</label><input id="nc-no" value="${nextNo}" style="font-family:Consolas;direction:ltr;text-align:right"></div>
+    <div class="actions"><button class="btn" id="nc-ok">إنشاء الشركة</button><button class="btn light" id="nc-cancel">إلغاء</button></div><div class="msgs" id="nc-msg"></div>`;
+  openModal(html);
+  const upd = () => { const sim = matchCompany($('#nc-name').value).slice(0,4);
+    $('#nc-similar').innerHTML = sim.length ? '<span class="small muted">شركات مشابهة موجودة:</span>' + sim.map(s=>`<span class="chip" data-no="${s.no}">${s.no} · ${esc(s.name.slice(0,40))} (${Math.round(s.score*100)}%)</span>`).join('') : '';
+    $('#nc-similar').querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{ setCompany(ch.dataset.no); closeModal(); }); };
+  $('#nc-name').oninput = upd;
+  $('#nc-cancel').onclick = closeModal;
+  $('#nc-ok').onclick = async () => {
+    const name = NFC($('#nc-name').value).trim().replace(/[\\/:*?"<>|]/g,' '); const no = pad($('#nc-no').value.trim(),3);
+    if (name.length<3) return $('#nc-msg').innerHTML = '<div class="e">اكتب اسم الشركة.</div>';
+    if (!/^\d{3}$/.test(no) || S.companies.has(no)) return $('#nc-msg').innerHTML = '<div class="e">الرقم مستخدم أو غير صحيح.</div>';
+    try{
+      const c = { no, name, folder: no+' - '+name };
+      await createCompanyFolder(c); addCompany(c); Object.assign(S.companies.get(no), { handle:c.handle, onDisk:true });
+      const t = await FS.readText(S.indexDir, NAMES.addedCompanies);
+      const out = (t ? t.replace(/\s*$/,'') : '﻿' + csvLine(['رقم الشركة','اسم الشركة','اسم المجلد','تاريخ الإضافة','أضافها'])) + '\r\n' + csvLine([no, name, c.folder, isoDate(new Date()), $('#f-scanner').value]) + '\r\n';
+      await FS.write(S.indexDir, NAMES.addedCompanies, out);
+      refreshCompanyUI(); fillFilterOptions(); setCompany(no); closeModal(); toast('تمت إضافة الشركة '+no+' وإنشاء مجلدها'); setStats();
+    }catch(e){ $('#nc-msg').innerHTML = '<div class="e">'+esc(e.message)+'</div>'; }
+  };
+  setTimeout(()=>$('#nc-name').focus(), 50);
+}
+
+/* --- cover --- */
+function showCover(d, row){
+  const c = S.companies.get(d.co) || {};
+  const total = (S.reqDocs[d.vv]||[]).length; const miss = row['المستندات الناقصة'] ? row['المستندات الناقصة'].split(' · ').length : 0;
+  const html = `<div id="printArea"><div class="cover">
+    <div class="top"><h2>غلاف المعاملة</h2><div style="display:flex;gap:8px;align-items:center"><span class="st ${d.status==='معتمدة'?'ok':'w'}">${esc(d.status||'')}</span><span class="code">${esc(d.name.replace(/\.pdf$/i,''))}</span></div></div>
+    <div class="g">
+      <div><small>رقم الشركة</small><b>${esc(d.co)}</b></div>
+      <div><small>اسم الشركة</small><b>${esc(c.name||'')}</b></div>
+      <div><small>القسم</small><b>${esc(d.sec+' - '+SEC[d.sec])}</b></div>
+      <div><small>${TYPES[d.sec]?'نوع المعدة':'المجلد الفرعي'}</small><b>${esc(TYPES[d.sec]? d.tt+' - '+typeName(d.sec,d.tt) : (d.sub? d.sub+' - '+subName(d.sec,d.sub) : '—'))}</b></div>
+      <div><small>نوع الخدمة</small><b>${esc(d.vv+' - '+(SVC[d.vv]?.name||''))}</b></div>
+      <div><small>موضوع الطلب</small><b>${esc(d.subject||'—')}</b></div>
+      <div><small>تاريخ الطلب</small><b>${fmtDate(d.reqDate)||'—'}</b></div>
+      <div><small>عدد الصفحات</small><b>${esc(row['عدد الصفحات'])}</b></div>
+      <div><small>المستندات المرفقة</small><b>${total? (total-miss)+' من '+total : '—'}</b></div>
+      <div><small>تاريخ الأرشفة</small><b>${fmtDate(new Date())}</b></div>
+      <div><small>انتهاء الاعتماد</small><b>${fmtDate(d.expDate)||'—'}</b></div>
+      <div><small>الموظف المسؤول</small><b>${esc(row['من قام بالمسح']||'—')}</b></div>
+    </div>
+    ${row['المستندات الناقصة']?`<p class="small" style="color:var(--rose-ink)"><b>المستندات الناقصة:</b> ${esc(row['المستندات الناقصة'])}</p>`:''}
+    <div class="foot"><div><div class="stamp">${d.status==='معتمدة'?'معتمد':'مؤرشف'}</div></div>
+      <div style="text-align:left">اعتماد مكتب مقاولي وتجار معدات الإطفاء<br>التوقيع: ____________<br><span class="muted">📂 ${esc(d.rel.split('/').slice(1,-1).join(' / '))}</span></div></div>
+  </div></div>
+  <div class="actions noprint"><button class="btn" onclick="window.print()">🖨 طباعة الغلاف</button><button class="btn light" id="cv-open">فتح الملف المحفوظ</button><button class="btn light" onclick="closeModal()">تمام — إدخال معاملة جديدة</button></div>`;
+  openModal(html);
+  $('#cv-open').onclick = () => openDoc(d);
+  toast('✅ انحفظت المعاملة \u2066' + d.name + '\u2069');
+}
+
+/* ===================================================================
+   SEARCH TAB
+   =================================================================== */
+function fillFilterOptions(){
+  const used = new Set(S.docs.map(d=>d.co));
+  fillSelect($('#ff-company'), [...S.companies.values()].filter(c=>used.has(c.no)).sort((a,b)=>a.no.localeCompare(b.no)).map(c=>[c.no, c.no+' - '+c.name.slice(0,45)]), 'كل الشركات');
+  fillSelect($('#ff-sec'), SECTIONS.map(s=>[s[0], s[0]+' — '+s[1]]), 'كل الأقسام');
+  updateFilterTypes();
+  fillSelect($('#ff-svc'), SERVICES.map(s=>[s[0], s[0]+' — '+s[1]]), 'كل الخدمات');
+  const years = [...new Set(S.docs.map(d=>d.yy).filter(Boolean))].sort().reverse();
+  fillSelect($('#ff-year'), years.map(y=>[y, '20'+y]), 'كل السنوات');
+  fillSelect($('#ff-status'), [...STATUSES, 'بدون حالة'].map(s=>[s,s]), 'كل الحالات');
+}
+function updateFilterTypes(){
+  const sec = $('#ff-sec').value; const prev = $('#ff-type').value;
+  const opts = sec ? (TYPES[sec]||[]).map((n,i)=>[sec+'-'+pad(i+1,2), pad(i+1,2)+' — '+n]) : Object.entries(TYPES).flatMap(([s,l])=>l.map((n,i)=>[s+'-'+pad(i+1,2), s+'-'+pad(i+1,2)+' '+n]));
+  fillSelect($('#ff-type'), opts, 'كل الأنواع'); if ([...$('#ff-type').options].some(o=>o.value===prev)) $('#ff-type').value = prev;
+}
+let SEARCH_LIMIT = 100;
+function runSearch(){
+  if (!S.docs) return;
+  const raw = $('#q').value.trim();
+  const F = { co: $('#ff-company').value, sec: $('#ff-sec').value, type: $('#ff-type').value, svc: $('#ff-svc').value, yy: $('#ff-year').value, st: $('#ff-status').value };
+  let toks = tokens(raw);
+  // smart query parts: 03-06 (section-type), full or partial serial, company number, year
+  const extra = { secType: null, serial: null, coNo: null, year: null };
+  toks = toks.filter(t => {
+    if (/^\d{3}-\d{2}-\d{2}-\d{2}-\d{2}(-\d+)?$/.test(t)){ extra.serial = t; return false; }
+    if (/^\d{2}-\d{2}$/.test(t) && TYPES[t.slice(0,2)]){ extra.secType = t; return false; }
+    if (/^\d{3}$/.test(t) && S.companies.has(t)){ extra.coNo = t; return false; }
+    if (/^20\d{2}$/.test(t)){ extra.year = t.slice(2); return false; }
+    return true;
+  });
+  const res = [];
+  for (const d of S.docs){
+    if (F.co && d.co!==F.co) continue;
+    if (F.sec && d.sec!==F.sec) continue;
+    if (F.type && (d.sec+'-'+d.tt)!==F.type) continue;
+    if (F.svc && d.vv!==F.svc) continue;
+    if (F.yy && d.yy!==F.yy) continue;
+    if (F.st && (F.st==='بدون حالة' ? d.status : d.status!==F.st)) continue;
+    if (extra.secType && (d.sec+'-'+d.tt)!==extra.secType) continue;
+    if (extra.serial && !norm(d.name).startsWith(extra.serial)) continue;
+    if (extra.year && d.yy!==extra.year) continue;
+    let score = 0; let ok = true;
+    if (extra.coNo){ if (d.co!==extra.coNo) continue; score += 5; }
+    const meta = norm([S.companies.get(d.co)?.name, typeName(d.sec,d.tt), SEC[d.sec], SVC[d.vv]?.name, d.subject, d.equip, d.name].join(' '));
+    for (const t of toks){
+      if (!d.hay.includes(t)){ ok = false; break; }
+      score += meta.includes(t) ? 3 : 1;
+    }
+    if (!ok) continue;
+    res.push({ d, score });
+  }
+  res.sort((a,b)=> b.score-a.score || (b.d.seq||'').localeCompare(a.d.seq||''));
+  renderResults(res, toks, raw);
+  renderCompanyCard(toks, extra, F);
+}
+function snippet(d, toks){
+  if (!toks.length || !d.text) return '';
+  const nt = norm(d.text); let pos = -1, tk = '';
+  for (const t of toks){ const p = nt.indexOf(t); if (p>=0){ pos=p; tk=t; break; } }
+  if (pos<0) return '';
+  const s = Math.max(0, pos-70), e = Math.min(nt.length, pos+110);
+  let frag = esc((s>0?'… ':'') + nt.slice(s,e) + (e<nt.length?' …':''));
+  for (const t of toks){ if (t.length<2) continue; frag = frag.replace(new RegExp(esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'), m=>'<mark>'+m+'</mark>'); }
+  return '<div class="snip">📄 '+frag+'</div>';
+}
+function hl(text, toks){ let h = esc(text); for (const t of toks){ if (t.length<2) continue; const re = new RegExp('('+esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'); if (norm(text).includes(t) && text.toLowerCase().includes(t)) h = h.replace(re,'<mark>$1</mark>'); } return h; }
+function statusBadge(d){
+  if (d.noFile) return '<span class="st e">سجل بدون ملف</span>';
+  if (d.misplaced) return '<span class="st e">مكان غير مطابق</span>';
+  const s = d.status; if (!s) return '<span class="st n">—</span>';
+  return `<span class="st ${s==='معتمدة'?'ok':(s==='غير واضحة'?'e':'w')}">${esc(s)}</span>`;
+}
+function renderResults(res, toks, raw){
+  const total = res.length; const shown = res.slice(0, SEARCH_LIMIT);
+  const anyFilter = raw || [...$$('.filters select')].some(s=>s.value);
+  $('#sumText').textContent = S.ready ? (anyFilter ? `${total} نتيجة` : `كل المعاملات (${total})`) : '';
+  const idx = S.docs.filter(d=>d.text).length, files = S.docs.filter(d=>!d.noFile).length;
+  $('#sumIdx').innerHTML = S.ready && idx < files ? `البحث داخل نصوص الملفات يشمل ${idx} من ${files} — <a href="#" id="goIdx">كمّل الفهرسة</a>` : '';
+  const gi = $('#goIdx'); if (gi) gi.onclick = e => { e.preventDefault(); switchTab('index'); };
+  if (!S.ready){ $('#results').innerHTML = '<div class="empty">اربط مجلد الأرشيف عشان تبدأ البحث</div>'; return; }
+  if (!total){ $('#results').innerHTML = '<div class="empty">ما فيه نتائج. جرّب كلمة ثانية أو شيل بعض الفلاتر.</div>'; return; }
+  $('#results').innerHTML = `<table class="tbl"><thead><tr><th>الرقم</th><th>الشركة</th><th>القسم / النوع</th><th>الخدمة</th><th>السنة</th><th>الموضوع</th><th>الحالة</th></tr></thead><tbody>${
+    shown.map((r,i)=>{ const d = r.d; const c = S.companies.get(d.co)||{};
+      const st = TYPES[d.sec] ? typeName(d.sec,d.tt) : (d.sub ? subName(d.sec,d.sub) : '');
+      return `<tr class="r" data-i="${i}"><td class="num">${esc(d.name.replace(/\.pdf$/i,''))}</td><td><b>${esc(d.co)}</b> ${hl(c.name||'', toks)}</td><td>${esc(d.sec)} ${esc(SEC[d.sec]||'')}${st?'<br><span class="muted small">'+hl(st,toks)+'</span>':''}</td><td class="small">${esc(SVC[d.vv]?.name||'')}</td><td>${d.yy?'20'+esc(d.yy):''}</td><td>${hl(d.subject||'',toks)}${snippet(d,toks)}</td><td>${statusBadge(d)}</td></tr>`; }).join('')
+  }</tbody></table>${total>SEARCH_LIMIT?`<div class="actions" style="justify-content:center"><button class="btn light" id="more">عرض المزيد (${total-SEARCH_LIMIT})</button></div>`:''}`;
+  $$('#results tr.r').forEach(tr=>tr.onclick=()=>openDrawer(shown[+tr.dataset.i].d, toks));
+  const m = $('#more'); if (m) m.onclick = () => { SEARCH_LIMIT += 200; runSearch(); };
+}
+function renderCompanyCard(toks, extra, F){
+  const box = $('#companyCard'); let c = null;
+  if (F.co) c = S.companies.get(F.co); else if (extra.coNo) c = S.companies.get(extra.coNo);
+  else if (toks.length){ const q = toks.join(' '); const hits = [...S.companies.values()].filter(x=>norm(x.name).includes(q)); if (hits.length===1) c = hits[0]; }
+  if (!c){ box.innerHTML=''; return; }
+  const docs = S.docs.filter(d=>d.co===c.no && !d.noFile);
+  const bySec = {}; docs.forEach(d=>bySec[d.sec]=(bySec[d.sec]||0)+1);
+  box.innerHTML = `<div class="company-card"><div class="no">${esc(c.no)}</div><div style="flex:1"><h4>${esc(c.name)}</h4>
+    <div class="small muted">${docs.length} معاملة${c.classes?' · التصنيفات المعتمدة: '+esc(c.classes):''}</div>
+    <div class="secs">${Object.entries(bySec).sort().map(([s,n])=>`<span class="chip" data-sec="${s}">${s} ${esc(SEC[s])} (${n})</span>`).join('')}</div></div></div>`;
+  box.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{ $('#ff-company').value = c.no; $('#ff-sec').value = ch.dataset.sec; updateFilterTypes(); runSearch(); });
+}
+
+/* --- drawer (document details + edit) --- */
+async function openDoc(d){
+  if (!d.handle) return toast('الملف غير موجود في المجلد');
+  try{ const f = await d.handle.getFile(); const url = URL.createObjectURL(f); window.open(url, '_blank'); setTimeout(()=>URL.revokeObjectURL(url), 60000); }
+  catch(e){ toast('تعذر فتح الملف: '+e.message); }
+}
+function openDrawer(d, toks=[]){
+  const c = S.companies.get(d.co)||{};
+  const info = S.textIndex.files[d.rel];
+  const p = $('#drawerPanel');
+  p.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="eyebrow">تفاصيل المعاملة</span><button class="btn light small" id="dw-close">✕ إغلاق</button></div>
+    <h2 style="margin:6px 0 4px;direction:ltr;text-align:right;font-family:Consolas;color:var(--green2)">${esc(d.name)}</h2>
+    <div style="margin-bottom:12px">${statusBadge(d)} ${d.serial?.legacy?'<span class="st w">ترقيم قديم (4 خانات)</span>':''} ${!d.serial?'<span class="st e">الاسم مو على نظام الترقيم</span>':''}</div>
+    <div class="kv">
+      <div>الشركة</div><div><b>${esc(d.co)}</b> ${esc(c.name||'')}</div>
+      <div>القسم</div><div>${esc(d.sec+' '+(SEC[d.sec]||''))}</div>
+      <div>${TYPES[d.sec]?'نوع المعدة':'المجلد الفرعي'}</div><div>${esc(TYPES[d.sec]?d.tt+' '+typeName(d.sec,d.tt):(d.sub?d.sub+' '+subName(d.sec,d.sub):'—'))}</div>
+      <div>الخدمة</div><div>${esc((d.vv||'')+' '+(SVC[d.vv]?.name||''))}</div>
+      <div>نوع الطلب</div><div>${esc(d.kind||'—')}</div>
+      <div>موضوع الطلب</div><div>${esc(d.subject||'—')}</div>
+      <div>تاريخ الطلب</div><div>${fmtDate(d.reqDate)||'—'}</div>
+      <div>انتهاء الاعتماد</div><div>${fmtDate(d.expDate)||'—'} ${d.expDate && d.expDate < new Date() ? '<span class="st e">منتهي</span>':''}</div>
+      <div>المستندات الناقصة</div><div>${esc(d.missing||'—')}</div>
+      <div>المسار</div><div class="small">${esc((d.rel||'').split('/').slice(1).join(' / ')||'—')}</div>
+      ${d.misplaced?'<div>تنبيه</div><div style="color:var(--rose-ink)">رقم الملف ما يطابق المجلد اللي هو فيه — يحتاج مراجعة</div>':''}
+    </div>
+    <div class="actions">
+      ${d.handle?'<button class="btn" id="dw-open">📄 فتح الملف</button>':''}
+      <button class="btn light" id="dw-co">كل ملفات الشركة</button>
+      ${d.handle?'<button class="btn light" id="dw-edit">✏️ تعديل البيانات</button>':''}
+      ${d.handle && !info?'<button class="btn light" id="dw-ocr">🤖 اقرأ الملف الحين</button>':''}
+    </div>
+    <div id="dw-editbox"></div>
+    <h3 style="margin:18px 0 8px;font-size:15px">النص المقروء من الملف ${info?`<span class="muted small">(${info.pages||'?'} صفحة · قُرئ ${esc((info.at||'').slice(0,10))})</span>`:''}</h3>
+    <div class="textbox">${d.text ? hl(d.text, toks) : '<span class="muted">الملف ما انقرأ للحين — من تبويب «الفهرسة» أو زر «اقرأ الملف الحين».</span>'}</div>`;
+  $('#drawer').classList.remove('hidden');
+  $('#dw-close').onclick = closeDrawer;
+  if ($('#dw-open')) $('#dw-open').onclick = () => openDoc(d);
+  $('#dw-co').onclick = () => { closeDrawer(); switchTab('search'); $('#q').value=''; $('#ff-company').value = d.co; runSearch(); };
+  if ($('#dw-ocr')) $('#dw-ocr').onclick = async () => { $('#dw-ocr').disabled = true; $('#dw-ocr').textContent = '⏳ يقرأ…'; await indexOne(d); saveTextIndexSoon(); openDrawer(d, toks); };
+  if ($('#dw-edit')) $('#dw-edit').onclick = () => editDoc(d);
+}
+function closeDrawer(){ $('#drawer').classList.add('hidden'); }
+
+function editDoc(d){
+  const sg = d.text ? classify(d.text) : null;
+  const box = $('#dw-editbox');
+  box.innerHTML = `<div class="card" style="margin-top:12px"><h3>تعديل بيانات المعاملة</h3>
+    <div class="form">
+      <div class="fld full"><label>موضوع الطلب ${sg?.subject?'<span class="tag ai">مقترح</span>':''}</label><textarea id="ed-subject">${esc(d.subject || sg?.subject || '')}</textarea></div>
+      <div class="fld"><label>تاريخ الطلب</label><input type="date" id="ed-date" value="${isoDate(d.reqDate || sg?.dates.approval)}"></div>
+      <div class="fld"><label>انتهاء الاعتماد</label><input type="date" id="ed-exp" value="${isoDate(d.expDate || sg?.dates.expiry)}"></div>
+      <div class="fld"><label>حالة المعاملة</label><select id="ed-status">${STATUSES.map(s=>`<option ${s===(d.status||sg?.status)?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="fld"><label>نوع الطلب</label><select id="ed-kind">${['جديد','تجديد','أخرى'].map(s=>`<option ${s===(d.kind||sg?.kind)?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="fld full"><label>المستندات الناقصة</label><input id="ed-missing" value="${esc(d.missing||'')}"></div>
+      <div class="fld full"><label>ملاحظات</label><input id="ed-notes" value="${esc(d.notes||'')}"></div>
+    </div>
+    ${sg && sg.companies[0] && sg.companies[0].no!==d.co && sg.companies[0].score>.7 ? `<div class="msgs"><div class="w">القراءة التلقائية تقول إن الملف ممكن يكون للشركة ${esc(sg.companies[0].no+' - '+sg.companies[0].name)} — تأكد منه.</div></div>`:''}
+    <div class="actions"><button class="btn" id="ed-save">حفظ التعديل</button></div>
+    <p class="small muted">التعديل ينحفظ في «${esc(NAMES.log)}» بدون ما يتغير اسم الملف أو مكانه.</p></div>`;
+  $('#ed-save').onclick = async () => {
+    const c = S.companies.get(d.co)||{};
+    const row = { 'رقم الشركة': d.co, 'اسم الشركة': c.name||'', 'المجلد الرئيسي': secFolder(d.sec), 'نوع المعدة (للأقسام 03 و04 و05)': TYPES[d.sec]?typeName(d.sec,d.tt):'',
+      'نوع الطلب': $('#ed-kind').value, 'نوع الخدمة': SVC[d.vv]?.name||'', 'تاريخ الطلب': $('#ed-date').value, 'تاريخ انتهاء الاعتماد أو الترخيص': $('#ed-exp').value,
+      'موضوع الطلب': $('#ed-subject').value.trim(), 'عدد الصفحات': d.pages||S.textIndex.files[d.rel]?.pages||'', 'اسم الملف': d.name, 'المستندات الناقصة': $('#ed-missing').value.trim(),
+      'من قام بالمسح': d.scanner||'', 'تاريخ الرفع': isoDate(new Date()), 'حالة المعاملة': $('#ed-status').value, 'ملاحظات': $('#ed-notes').value.trim(), 'المسار': d.rel, 'بصمة الملف': S.textIndex.files[d.rel]?.sha||'', 'نوع السجل': 'تعديل' };
+    try{ await appendLog(row); applyMeta(d, null, row); d.hay = haystack(d); toast('انحفظ التعديل'); openDrawer(d); runSearch(); }
+    catch(e){ toast('تعذر الحفظ: '+e.message, 6000); }
+  };
+}
+
+/* ===================================================================
+   INDEXING + AUDIT TAB
+   =================================================================== */
+const IDX = { running: false, stop: false };
+function renderKpis(){
+  const files = S.docs.filter(d=>!d.noFile); const idx = files.filter(d=>d.text).length;
+  const missSubj = files.filter(d=>!d.subject).length;
+  $('#kpis').innerHTML = [[files.length,'ملف في الأرشيف'],[idx,'ملف مقروء نصه'],[files.length-idx,'باقي للفهرسة'],[missSubj,'ملف بدون موضوع']].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#idxStatus').textContent = IDX.running ? '' : (files.length-idx ? `باقي ${files.length-idx} ملف` : 'كل الملفات مفهرسة ✓');
+}
+function idxLog(msg){ const l = $('#idxLog'); const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString('en-GB') + '  ' + msg; l.prepend(d); }
+async function indexOne(d){
+  const f = await d.handle.getFile();
+  const buf = await f.arrayBuffer();
+  const sha = await sha256(buf);
+  let r;
+  if (/\.pdf$/i.test(d.name)) r = await readPdfText(buf, parseInt($('#set-pages').value,10), $('#set-langs').value);
+  else { const w = await OCR.get($('#set-langs').value); const bmp = await createImageBitmap(f); const cv = document.createElement('canvas'); cv.width=bmp.width; cv.height=bmp.height; cv.getContext('2d').drawImage(bmp,0,0); r = { text: (await w.recognize(cv)).data.text, pages: 1 }; }
+  S.textIndex.files[d.rel] = { size: f.size, mtime: f.lastModified, sha, pages: r.pages, text: r.text, at: new Date().toISOString() };
+  d.text = r.text; d.hay = haystack(d); PROFILES = null;
+}
+async function startIndexing(){
+  if (!S.ready) return toast('اربط مجلد الأرشيف أول');
+  if (IDX.running) return;
+  IDX.running = true; IDX.stop = false; $('#btnIndex').classList.add('hidden'); $('#btnStop').classList.remove('hidden');
+  const todo = S.docs.filter(d=>!d.noFile && d.handle && !S.textIndex.files[d.rel]);
+  let n = 0, since = 0; const t0 = Date.now();
+  OCR.onlog = null;
+  for (const d of todo){
+    if (IDX.stop) break;
+    n++; $('#idxProg').style.width = Math.round(100*n/todo.length)+'%';
+    const eta = n>1 ? Math.round((Date.now()-t0)/(n-1)*(todo.length-n+1)/60000) : '…';
+    $('#idxStatus').textContent = `${n} / ${todo.length} — باقي تقريبًا ${eta} دقيقة`;
+    try{ await indexOne(d); idxLog('✓ '+d.name); }catch(e){ idxLog('✗ '+d.name+' — '+e.message); S.textIndex.files[d.rel] = { text:'', error: e.message, at:new Date().toISOString() }; }
+    if (++since >= 5){ since = 0; await saveTextIndex(); }
+    if (n%3===0) renderKpis();
+  }
+  await saveTextIndex();
+  IDX.running = false; $('#btnIndex').classList.remove('hidden'); $('#btnStop').classList.add('hidden');
+  renderKpis(); setStats(); runSearch(); idxLog(IDX.stop ? 'توقفت الفهرسة' : 'خلصت الفهرسة');
+}
+
+function audit(){
+  if (!S.ready) return toast('اربط مجلد الأرشيف أول');
+  const files = S.docs.filter(d=>!d.noFile);
+  const issues = [];
+  const add = (kind, d, note) => issues.push({ kind, d, note });
+  const seqs = new Map(), shas = new Map();
+  for (const d of files){
+    if (!d.serial) add('اسم غير مطابق للترقيم', d, 'اسم الملف مو بصيغة CCC-SS-TT-VV-YY-NNNNNN');
+    else { if (d.serial.legacy) add('ترقيم قديم', d, 'التسلسل 4 خانات — يحتاج تحويل حسب «جدول التحويل»');
+      else { const k = d.serial.seq; if (seqs.has(k)) add('تسلسل مكرر', d, 'نفس التسلسل مستخدم في '+seqs.get(k).name); else seqs.set(k, d); } }
+    if (d.misplaced) add('مكان غير مطابق', d, 'رقم الملف يقول '+d.serial.co+'-'+d.serial.sec+'-'+d.serial.tt+' لكنه محفوظ في '+d.co+'-'+d.sec+'-'+d.tt);
+    const sha = S.textIndex.files[d.rel]?.sha; if (sha){ if (shas.has(sha)) add('ملف مكرر', d, 'نفس محتوى '+shas.get(sha).name); else shas.set(sha, d); }
+    if (!d.subject) add('بيانات ناقصة', d, 'بدون موضوع'+(d.reqDate?'':' وبدون تاريخ'));
+    if (d.text){ const sg = classify(d.text); const top = sg.companies[0];
+      if (top && top.score>.8 && top.no!==d.co) add('شركة مختلفة حسب القراءة', d, 'القراءة التلقائية: '+top.no+' - '+top.name+' ('+Math.round(top.score*100)+'%)');
+      if (sg.svc && d.vv && sg.svc!==d.vv && !(['01','02'].includes(sg.svc) && ['01','02'].includes(d.vv))) add('خدمة مختلفة حسب القراءة', d, 'القراءة التلقائية: '+sg.svc+' '+SVC[sg.svc].name); }
+  }
+  for (const d of S.docs.filter(d=>d.noFile)) add('سجل بدون ملف', d, 'موجود في الفهرس لكن الملف مو موجود في المجلد');
+  const groups = {}; issues.forEach(i=>(groups[i.kind]=groups[i.kind]||[]).push(i));
+  const order = ['تسجيل','تسلسل مكرر','ملف مكرر','مكان غير مطابق','شركة مختلفة حسب القراءة','خدمة مختلفة حسب القراءة','سجل بدون ملف','اسم غير مطابق للترقيم','ترقيم قديم','بيانات ناقصة'];
+  const keys = Object.keys(groups).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  if (!keys.length){ $('#auditOut').innerHTML = '<div class="msgs"><div class="ok">✓ ما فيه ملاحظات — الأرشيف مرتب.</div></div>'; return; }
+  $('#auditOut').innerHTML = keys.map(k=>`<details ${groups[k].length<15?'open':''} style="margin-bottom:8px"><summary><b>${esc(k)}</b> <span class="st w">${groups[k].length}</span></summary>
+    <table class="tbl" style="margin-top:6px"><tbody>${groups[k].slice(0,300).map((i,j)=>`<tr class="r" data-k="${esc(k)}" data-j="${j}"><td class="num">${esc(i.d.name)}</td><td>${esc(i.note)}</td></tr>`).join('')}</tbody></table></details>`).join('');
+  $$('#auditOut tr.r').forEach(tr=>tr.onclick=()=>openDrawer(groups[tr.dataset.k][+tr.dataset.j].d));
+}
+async function fillMissing(){
+  if (!S.ready) return toast('اربط مجلد الأرشيف أول');
+  const cand = S.docs.filter(d=>!d.noFile && d.text && (!d.subject || !d.reqDate || !d.expDate));
+  if (!cand.length) return toast('ما فيه ملفات مقروءة ناقصة بياناتها — فهرس الملفات أول.');
+  const ok = await confirmModal('تعبئة البيانات الناقصة', `بنعبّي الموضوع والتواريخ الناقصة لـ ${cand.length} ملف من القراءة التلقائية.\nالبيانات الموجودة ما تتغير، وكل تعبئة تنسجل في «${NAMES.log}» بنوع «تعبئة تلقائية» عشان تقدر تراجعها.\n\nنكمل؟`);
+  if (!ok) return;
+  const t = await FS.readText(S.indexDir, NAMES.log); let head = LOG_HEADER, body = '';
+  if (t){ const rows = csvParse(t); head = rows[0]; for (const k of LOG_HEADER) if (!head.includes(k)) head.push(k); body = rows.slice(1).map(csvLine).join('\r\n'); }
+  const lines = []; let n = 0;
+  for (const d of cand){
+    const sg = classify(d.text); const c = S.companies.get(d.co)||{};
+    const row = { 'رقم الشركة': d.co, 'اسم الشركة': c.name||'', 'المجلد الرئيسي': secFolder(d.sec), 'نوع المعدة (للأقسام 03 و04 و05)': TYPES[d.sec]?typeName(d.sec,d.tt):'',
+      'نوع الطلب': d.kind || sg.kind, 'نوع الخدمة': SVC[d.vv]?.name||'', 'تاريخ الطلب': isoDate(d.reqDate || sg.dates.approval), 'تاريخ انتهاء الاعتماد أو الترخيص': isoDate(d.expDate || sg.dates.expiry),
+      'موضوع الطلب': d.subject || sg.subject, 'عدد الصفحات': d.pages || S.textIndex.files[d.rel]?.pages || '', 'اسم الملف': d.name, 'المستندات الناقصة': d.missing||'',
+      'من قام بالمسح': d.scanner||'', 'تاريخ الرفع': isoDate(new Date()), 'حالة المعاملة': d.status || sg.status, 'ملاحظات': d.notes||'', 'المسار': d.rel, 'بصمة الملف': S.textIndex.files[d.rel]?.sha||'', 'نوع السجل': 'تعبئة تلقائية' };
+    if (row['موضوع الطلب']===(d.subject||'') && row['تاريخ الطلب']===isoDate(d.reqDate) && row['تاريخ انتهاء الاعتماد أو الترخيص']===isoDate(d.expDate)) continue;
+    lines.push(csvLine(head.map(k=>row[k]??''))); S.log.push(row); applyMeta(d, null, row); d.hay = haystack(d); n++;
+  }
+  await FS.write(S.indexDir, NAMES.log, '﻿' + csvLine(head) + '\r\n' + (body?body+'\r\n':'') + lines.join('\r\n') + (lines.length?'\r\n':''));
+  toast(`تمت تعبئة بيانات ${n} ملف`); renderKpis(); runSearch();
+}
+async function exportUnified(){
+  if (!S.ready) return toast('اربط مجلد الأرشيف أول');
+  const X = await needXlsx();
+  const head = LOG_HEADER.slice(0, 17);
+  const rows = S.docs.slice().sort((a,b)=>(a.seq||'').localeCompare(b.seq||'')).map(d=>{ const c = S.companies.get(d.co)||{};
+    return [d.co, c.name||'', secFolder(d.sec), TYPES[d.sec]?typeName(d.sec,d.tt):(d.sub?subName(d.sec,d.sub):''), d.kind||'', SVC[d.vv]?.name||'', d.reqDate||'', d.expDate||'', d.subject||'', d.pages||'', d.name, d.missing||'', d.scanner||'', '', d.noFile?'سجل بدون ملف':(d.status||''), d.notes||'', d.rel||''];
+  });
+  const wb = X.utils.book_new();
+  const ws = X.utils.aoa_to_sheet([head, ...rows], {cellDates:true});
+  ws['!cols'] = head.map((h,i)=>({wch: [8,40,26,26,8,30,12,12,60,8,30,30,14,10,14,30,60][i]||14}));
+  ws['!views'] = [{RTL:true}];
+  X.utils.book_append_sheet(wb, ws, 'سجل الطلبات الموحد');
+  const cs = X.utils.aoa_to_sheet([['رقم الشركة','اسم الشركة','اسم المجلد','عدد المعاملات'], ...[...S.companies.values()].sort((a,b)=>a.no.localeCompare(b.no)).map(c=>[c.no,c.name,c.folder||'',S.docs.filter(d=>d.co===c.no&&!d.noFile).length])]);
+  cs['!views'] = [{RTL:true}]; X.utils.book_append_sheet(wb, cs, 'الشركات');
+  X.writeFile(wb, 'فهرس الأرشيف الموحد - ' + isoDate(new Date()) + '.xlsx', {compression:true});
+}
+
+/* ---------------- modal ---------------- */
+function openModal(html){ $('#modalBox').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#modalBox').innerHTML=''; }
+function confirmModal(title, text){
+  return new Promise(res=>{
+    openModal(`<h3 style="margin-top:0">${esc(title)}</h3><p style="white-space:pre-wrap">${esc(text)}</p><div class="actions"><button class="btn" id="cm-ok">نعم، كمّل</button><button class="btn light" id="cm-no">رجوع</button></div>`);
+    $('#cm-ok').onclick = ()=>{ closeModal(); res(true); }; $('#cm-no').onclick = ()=>{ closeModal(); res(false); };
+  });
+}
+
+/* ---------------- tabs + wiring ---------------- */
+function switchTab(t){ $$('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t)); ['entry','search','index'].forEach(x=>$('#tab-'+x).classList.toggle('hidden', x!==t)); if (t==='search') setTimeout(()=>$('#q').focus(),50); if (t==='index') renderKpis(); }
+function wire(){
+  $$('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+  $('#btnPick').onclick = pickFolder;
+  $('#btnRescan').onclick = async () => { $('#btnRescan').disabled = true; await loadAll(); $('#btnRescan').disabled = false; toast('تم تحديث الأرشيف'); };
+  const drop = $('#drop');
+  drop.onclick = () => $('#fileInput').click();
+  $('#fileInput').onchange = e => onFiles(e.target.files);
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => onFiles(e.dataTransfer.files));
+  $('#pvNext').onclick = async () => { if (E.page < E.pages){ E.page++; await drawPage(); } };
+  $('#pvPrev').onclick = async () => { if (E.page > 1){ E.page--; await drawPage(); } };
+  $('#btnOpenNew').onclick = () => { if (!E.bytes) return; const u = URL.createObjectURL(new Blob([E.bytes],{type:'application/pdf'})); window.open(u,'_blank'); setTimeout(()=>URL.revokeObjectURL(u),60000); };
+  $('#btnClear').onclick = clearEntry;
+  $('#btnSave').onclick = saveEntry;
+  $('#btnRerun').onclick = runAutoRead;
+  $('#btnNewCompany').onclick = newCompanyDialog;
+  let qt; $('#q').oninput = () => { clearTimeout(qt); qt = setTimeout(()=>{ SEARCH_LIMIT = 100; runSearch(); }, 160); };
+  $('#qClear').onclick = () => { $('#q').value=''; runSearch(); };
+  $$('.filters select').forEach(s=>s.onchange=()=>{ if (s.id==='ff-sec') updateFilterTypes(); SEARCH_LIMIT = 100; runSearch(); });
+  $('#ffReset').onclick = () => { $$('.filters select').forEach(s=>s.value=''); updateFilterTypes(); runSearch(); };
+  $$('.qhint code').forEach(c=>c.onclick=()=>{ $('#q').value = c.textContent; runSearch(); });
+  $('#btnIndex').onclick = startIndexing;
+  $('#btnStop').onclick = () => { IDX.stop = true; $('#btnStop').disabled = true; setTimeout(()=>$('#btnStop').disabled=false, 1500); };
+  $('#btnAudit').onclick = audit;
+  $('#btnFillMissing').onclick = fillMissing;
+  $('#btnExport').onclick = exportUnified;
+  $('#drawer').onclick = e => { if (e.target.id==='drawer') closeDrawer(); };
+  $('#modal').onclick = e => { if (e.target.id==='modal') closeModal(); };
+  document.addEventListener('keydown', e => { if (e.key==='Escape'){ closeDrawer(); closeModal(); } });
+  window.addEventListener('beforeunload', e => { if (IDX.running || (E.bytes && !E.busy && $('#f-company').value)){ e.preventDefault(); e.returnValue=''; } });
+}
+
+initEntryForm(); wire(); updateSerial(); runSearch(); renderKpis();
+if (window.__testRoot) { window.__testRoot.then(h=>connect(h)); } else tryRestore();
+</script>
+</body>
+</html>
