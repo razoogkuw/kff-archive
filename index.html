@@ -15,6 +15,7 @@
 html,body{margin:0;background:var(--cream);color:var(--ink);font-family:"Segoe UI","Tahoma","Noto Kufi Arabic","Arial",sans-serif;font-size:15px;line-height:1.55}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--green)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .hidden{display:none!important}
 
 /* header */
@@ -181,6 +182,45 @@ mark{background:#ffe58f;color:inherit;border-radius:3px;padding:0 1px}
 .loglist{max-height:220px;overflow:auto;font-size:12.5px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-family:Consolas,monospace;direction:ltr;text-align:left}
 .issues .tbl td{font-size:12.5px}
 
+/* ---------- phone ---------- */
+.only-mobile{display:none}
+@media(max-width:760px){
+  .only-mobile{display:initial}
+  .only-desktop{display:none!important}
+  header{padding:12px 14px 0}
+  .brand h1{font-size:20px}.brand p{display:none}.brand{min-width:0}
+  .conn{width:100%}.conn .btn{flex:1;padding:9px 10px;font-size:14px}.pill{width:100%;justify-content:center}
+  .stats{gap:10px;font-size:12px}.stats b{font-size:13px}
+  .tabs{overflow-x:auto;scrollbar-width:none}.tab{padding:10px 12px;font-size:14px;white-space:nowrap;flex:1}
+  main{padding:14px 12px 80px}
+  .steps{display:none}
+  .card{padding:14px}
+  .form{grid-template-columns:1fr}
+  .fld input,.fld select,.fld textarea{font-size:16px;padding:11px}
+  .serial{grid-template-columns:repeat(3,1fr)}.seg .v{font-size:18px}
+  .serial-full code{font-size:15px}
+  .docs{columns:1}
+  .actions .btn{flex:1}
+  #btnSave{width:100%}
+  .drop{padding:18px}
+  .sbox input{font-size:16px;padding:8px 4px}
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .filters select,.filters .btn{width:100%;max-width:none;min-width:0;font-size:14px;padding:7px 8px}
+  .qhint{display:none}
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border-bottom:1px solid var(--line);padding:10px 4px}
+  .tbl td{border:0;padding:2px 10px}
+  .tbl td.num{font-size:14px}
+  .tbl td[data-l]:empty{display:none}
+  .company-card{flex-direction:column;gap:8px}
+  .drawer .panel{width:100vw;padding:16px}
+  .kv{grid-template-columns:110px 1fr}
+  .modal{padding:8px}.modal .box{padding:16px;max-height:96vh}
+  .cover .g{grid-template-columns:1fr 1fr}
+  .cards4{grid-template-columns:1fr 1fr}
+  .grid2[style]{grid-template-columns:1fr!important}
+}
 @media print{
   body *{visibility:hidden}
   #printArea,#printArea *{visibility:visible}
@@ -234,6 +274,9 @@ mark{background:#ffe58f;color:inherit;border-radius:3px;padding:0 1px}
             <span class="muted small">PDF أو صور (من الجوال) — تقدر تختار أكثر من ملف وينضمون في ملف واحد</span>
             <input type="file" id="fileInput" accept="application/pdf,image/*" multiple hidden>
           </div>
+          <div class="actions only-mobile" id="camRow" style="margin-top:10px"><button class="btn" id="btnCam" style="width:100%">📷 صوّر المعاملة بالكاميرا</button></div>
+          <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+          <div class="actions hidden" id="addPageRow" style="margin-top:8px"><button class="btn light small" id="btnAddPage">📷 ➕ أضف صفحة ثانية</button><button class="btn light small" id="btnAddFile">📎 ➕ أضف ملف</button></div>
           <div class="filelist" id="fileList"></div>
           <div class="viewer hidden" id="viewer">
             <canvas id="pv"></canvas>
@@ -370,6 +413,8 @@ mark{background:#ffe58f;color:inherit;border-radius:3px;padding:0 1px}
           <div class="fld"><label>اللغات</label>
             <select id="set-langs"><option value="ara+eng" selected>عربي + إنجليزي</option><option value="ara">عربي فقط</option></select></div>
         </div>
+        <div class="fld" style="margin-top:10px"><label>رابط مجلد الأرشيف في OneDrive على الإنترنت (لفتح الملفات من الجوال)</label>
+          <input id="set-web" dir="ltr" placeholder="https://kfsd-my.sharepoint.com/personal/.../Documents/أرشيف قطاع الوقاية"></div>
         <div class="actions">
           <button class="btn" id="btnIndex">▶ ابدأ الفهرسة</button>
           <button class="btn light hidden" id="btnStop">⏸ إيقاف</button>
@@ -420,8 +465,13 @@ const NAMES = {
   xlsx: 'فهرس الأرشيف.xlsx',
   log: 'سجل النظام - المعاملات.csv',
   addedCompanies: 'سجل النظام - الشركات المضافة.csv',
-  textIndex: 'نظام البحث - فهرس النصوص.json'
+  textIndex: 'نظام البحث - فهرس النصوص.json',
+  mobileIndex: 'نظام البحث - فهرس الجوال.json',
+  config: 'نظام - الإعدادات.json'
 };
+const DEFAULT_WEB = 'https://kfsd-my.sharepoint.com/personal/abd_alabdulrazzaq_kff_gov_kw/Documents/أرشيف قطاع الوقاية';
+let MODE = 'pc';
+const IS_PHONE = !window.showDirectoryPicker || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 /* ---------------- codes (fallback if the Excel index can't be read) ---------------- */
 const SECTIONS = [
@@ -634,6 +684,7 @@ function banner(html, cls=''){ $('#bannerArea').innerHTML = html ? `<div class="
 
 /* ---------------- connection ---------------- */
 async function pickFolder(){
+  if (IS_PHONE) return phoneDialog();
   if (!window.showDirectoryPicker){ banner('هذا المتصفح ما يدعم الربط بمجلد. افتح الملف في <b>Microsoft Edge</b> أو <b>Google Chrome</b> على الكمبيوتر.', 'err'); return; }
   try{
     const h = await window.showDirectoryPicker({ id:'kff-archive', mode:'readwrite' });
@@ -674,7 +725,88 @@ async function connect(handle, fromPicker=false){
   banner('');
   await loadAll();
 }
+/* ===================================================================
+   PHONE MODE: phones can't open a synced folder, so the PC writes a
+   compact «فهرس الجوال» into 00 الفهرس; the phone picks that file from
+   the OneDrive app, searches it, and opens files through their OneDrive link.
+   =================================================================== */
+const webBase = () => (S.webBase || DEFAULT_WEB).replace(/\/+$/,'');
+function fileUrl(rel){ return webBase() + '/' + rel.split('/').map(encodeURIComponent).join('/') + '?web=1'; }
+function folderUrl(segs){
+  try{ const u = new URL(webBase()); const site = decodeURIComponent(u.pathname).split('/Documents')[0];
+    const id = decodeURIComponent(u.pathname) + '/' + segs.join('/');
+    return u.origin + site + '/_layouts/15/onedrive.aspx?id=' + encodeURIComponent(id); }catch(e){ return webBase(); }
+}
+function phoneDialog(){
+  openModal(`<h3 style="margin-top:0">📱 وضع الجوال</h3>
+    <p class="small">الجوال ما يقدر يربط مجلد OneDrive كامل مثل الكمبيوتر، فالنظام يشتغل من <b>«فهرس الجوال»</b>، وهو ملف صغير يحدّثه الكمبيوتر تلقائيًا داخل مجلد الأرشيف.</p>
+    <ol class="small" style="line-height:1.9;padding-inline-start:18px">
+      <li>اضغط الزر تحت واختر <b>OneDrive</b> (من «تصفح» في الآيفون).</li>
+      <li>روح: أرشيف قطاع الوقاية ← <b>00 الفهرس</b> ← <b>«${esc(NAMES.mobileIndex)}»</b>.</li>
+      <li>بعدها تقدر تبحث وتفتح أي ملف، وتصوّر معاملة جديدة وترفعها.</li>
+    </ol>
+    <input type="file" id="mi-file" accept=".json,application/json" hidden>
+    <div class="actions"><button class="btn" id="mi-pick" style="width:100%">📂 اختر «فهرس الجوال» من OneDrive</button></div>
+    <div class="msgs" id="mi-msg"></div>
+    <div class="actions"><button class="btn light" onclick="closeModal()">إغلاق</button></div>`);
+  $('#mi-pick').onclick = () => $('#mi-file').click();
+  $('#mi-file').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+    try{ const j = JSON.parse(await f.text()); if (!j || !j.docs) throw new Error('هذا مو ملف فهرس الجوال');
+      try{ await kv.set('mobileIndex', j); }catch(e){}
+      loadMobileIndex(j); closeModal(); toast('✅ انفتح الأرشيف — '+j.docs.length+' معاملة'); }
+    catch(err){ $('#mi-msg').innerHTML = '<div class="e">'+esc(err.message)+'</div>'; } };
+}
+function loadMobileIndex(j){
+  MODE = 'mobile'; S.webBase = j.web || DEFAULT_WEB; S.mobileGenerated = j.generated;
+  S.companies = new Map(); for (const [no,name,folder] of j.companies||[]) S.companies.set(no, { no, name, folder });
+  S.docs = []; S.docByName = new Map(); S.textIndex = { version:1, files:{} };
+  for (const x of j.docs){
+    const ser = parseSerial(x.n);
+    const d = { name:x.n, rel:x.r, co:x.co, sec:x.sec, tt:x.tt||'00', sub:x.sub||'', vv:x.vv||'', yy:x.yy||'', seq: ser?ser.seq:'', serial:ser,
+      subject:x.s||'', reqDate: x.d?new Date(x.d):null, expDate: x.e?new Date(x.e):null, status:x.st||'', missing:x.m||'', text:x.t||'', noFile:!!x.nf, source:'mobile', url: x.r ? fileUrl(x.r) : '' };
+    d.hay = haystack(d); S.docs.push(d); S.docByName.set(d.name, d);
+  }
+  S.maxSeq = j.maxSeq || 0; S.ready = true;
+  $('#connDot').classList.add('ok');
+  $('#connText').textContent = '📱 الأرشيف — آخر تحديث ' + fmtDate(j.generated);
+  $('#btnPick').textContent = '🔄 تحديث الفهرس';
+  banner('');
+  refreshCompanyUI(); fillFilterOptions(); updateSerial(); runSearch(); renderKpis(); setStats();
+  const age = (Date.now() - new Date(j.generated)) / 864e5;
+  if (age > 3) banner('ℹ️ فهرس الجوال عمره '+Math.floor(age)+' يوم. افتح النظام مرة من الكمبيوتر عشان يتحدّث، وبعدها اختره من جديد هني.');
+}
+async function phoneRestore(){
+  let j; try{ j = await kv.get('mobileIndex'); }catch(e){}
+  if (j && j.docs) return loadMobileIndex(j);
+  banner('📱 <b>أنت على الجوال.</b> اضغط <b>«فتح الأرشيف»</b> فوق واختر ملف «فهرس الجوال» من OneDrive.');
+  $('#btnPick').textContent = '📂 فتح الأرشيف';
+}
+/* PC side: keep the phone index up to date inside 00 الفهرس */
+let _miTimer = null;
+function writeMobileIndexSoon(){ if (MODE==='mobile' || !S.indexDir) return; clearTimeout(_miTimer); _miTimer = setTimeout(writeMobileIndex, 2500); }
+async function writeMobileIndex(){
+  try{
+    const docs = S.docs.map(d=>({ n:d.name, r:d.rel||'', co:d.co, sec:d.sec, tt:d.tt, sub:d.sub||undefined, vv:d.vv, yy:d.yy, s:d.subject||undefined,
+      d: isoDate(d.reqDate)||undefined, e: isoDate(d.expDate)||undefined, st:d.status||undefined, m:d.missing||undefined, t:(d.text||'').slice(0,2500)||undefined, nf:d.noFile?1:undefined }));
+    const body = { version:1, web: S.webBase || DEFAULT_WEB, maxSeq: S.maxSeq,
+      companies: [...S.companies.values()].sort((a,b)=>a.no.localeCompare(b.no)).map(c=>[c.no, c.name, c.folder||'']), docs };
+    const sig = await sha256(new TextEncoder().encode(JSON.stringify(body)));
+    const old = await FS.readText(S.indexDir, NAMES.mobileIndex);
+    if (old){ try{ if (JSON.parse(old).sig === sig) return; }catch(e){} }
+    await FS.write(S.indexDir, NAMES.mobileIndex, JSON.stringify({ ...body, sig, generated: new Date().toISOString() }));
+  }catch(e){ console.warn('mobile index', e); }
+}
+async function loadConfig(){
+  try{ const t = await FS.readText(S.indexDir, NAMES.config); if (t){ const c = JSON.parse(t); if (c.web) S.webBase = c.web; } }catch(e){}
+  $('#set-web').value = S.webBase || DEFAULT_WEB;
+}
+async function saveConfig(){
+  S.webBase = $('#set-web').value.trim() || DEFAULT_WEB;
+  if (MODE!=='mobile' && S.indexDir){ try{ await FS.write(S.indexDir, NAMES.config, JSON.stringify({ web: S.webBase }, null, 1)); writeMobileIndexSoon(); toast('انحفظ الرابط'); }catch(e){ toast('تعذر الحفظ: '+e.message); } }
+}
+
 async function tryRestore(){
+  if (IS_PHONE) return phoneRestore();
   if (!window.showDirectoryPicker){ banner('هذا المتصفح ما يدعم الربط بمجلد. افتح الملف في <b>Microsoft Edge</b> أو <b>Google Chrome</b> على الكمبيوتر.', 'err'); return; }
   let h; try{ h = await kv.get('root'); }catch(e){}
   if (!h){ banner('👋 أول مرة؟ اضغط <b>«ربط مجلد الأرشيف»</b> واختر مجلد <b>«أرشيف قطاع الوقاية»</b> من OneDrive الرسمي (لازم يكون OneDrive متزامن على الكمبيوتر).'); return; }
@@ -689,12 +821,12 @@ async function tryRestore(){
 async function loadAll(){
   S.ready = false;
   setStats('جاري قراءة الفهرس…');
-  await Promise.all([loadXlsx(), loadLog(), loadTextIndex(), loadAddedCompanies()]);
+  await Promise.all([loadXlsx(), loadLog(), loadTextIndex(), loadAddedCompanies(), loadConfig()]);
   await scanTree();
   buildDocs();
   S.ready = true;
   refreshCompanyUI(); fillFilterOptions(); updateSerial(); runSearch(); renderKpis();
-  setStats();
+  setStats(); writeMobileIndexSoon();
 }
 async function loadXlsx(){
   S.xlsxRows = []; S.xlsxOk = false;
@@ -1224,6 +1356,7 @@ async function onFiles(list){
   E.sha = await sha256(E.bytes);
   await showPreview();
   $('#st1').classList.add('done'); $('#st2').classList.add('on');
+  $('#addPageRow').classList.remove('hidden');
   checkDuplicate();
   updateSerial();
   runAutoRead();
@@ -1267,7 +1400,7 @@ async function runAutoRead(){
   if (!E.bytes) return;
   E.busy = true; $('#aiBox').classList.remove('hidden'); $('#aiEvidence').innerHTML=''; $('#aiProg').style.width='3%';
   $('#aiTitle').textContent = 'القراءة التلقائية'; $('#aiStatus').textContent = 'جاري تحميل أداة القراءة…';
-  const pages = Math.min(3, E.pages || 3);
+  const pages = Math.min(IS_PHONE ? 1 : 3, E.pages || 3);
   OCR.onlog = m => { if (m.status==='recognizing text') $('#aiProg').style.width = Math.round(10 + 80*((OCR._p-1+m.progress)/OCR._n)) + '%';
     else if (/load|initializ/.test(m.status)) $('#aiStatus').textContent = 'تجهيز اللغة العربية والإنجليزية (أول مرة تاخذ دقيقة)…'; };
   try{
@@ -1305,7 +1438,7 @@ function applySuggestions(sg){
 }
 function clearEntry(){
   Object.assign(E, { files:[], bytes:null, pdf:null, page:1, text:'', sugg:null, sha:'', pages:0 });
-  $('#viewer').classList.add('hidden'); $('#drop').classList.remove('hidden'); $('#fileList').innerHTML=''; $('#aiBox').classList.add('hidden');
+  $('#viewer').classList.add('hidden'); $('#drop').classList.remove('hidden'); $('#fileList').innerHTML=''; $('#aiBox').classList.add('hidden'); $('#addPageRow').classList.add('hidden');
   $('#msgs').innerHTML=''; $('#fileInput').value='';
   ['f-company-q','f-date','f-exp','f-subject','f-notes'].forEach(id=>$('#'+id).value='');
   renderCompanyOptions(); $('#f-company').value=''; $('#f-sec').value=''; updateSvcSelect(); updateTypeSelect(); $('#f-kind').value='جديد'; $('#f-status').value='معتمدة';
@@ -1316,8 +1449,39 @@ function clearEntry(){
 }
 
 /* --- save --- */
+async function phoneSave(f){
+  const seqN = S.maxSeq + 1; const name = serialOf(f, pad(seqN,6)) + '.pdf';
+  const segs = targetSegs(f); const rel = [...segs, name].join('/');
+  const row = { 'رقم الشركة': f.c.no, 'اسم الشركة': f.c.name, 'المجلد الرئيسي': secFolder(f.sec),
+    'نوع المعدة (للأقسام 03 و04 و05)': TYPES[f.sec] ? typeName(f.sec, f.tt) : (SUBS[f.sec] && f.sub ? subName(f.sec,f.sub) : ''),
+    'نوع الطلب': f.kind, 'نوع الخدمة': SVC[f.svc]?.name || '', 'تاريخ الطلب': isoDate(f.date), 'تاريخ انتهاء الاعتماد أو الترخيص': isoDate(f.exp),
+    'موضوع الطلب': f.subject, 'عدد الصفحات': E.pages, 'اسم الملف': name, 'المستندات الناقصة': missingDocs(), 'من قام بالمسح': f.scanner,
+    'تاريخ الرفع': isoDate(new Date()), 'حالة المعاملة': f.status, 'ملاحظات': f.notes, 'المسار': rel, 'بصمة الملف': E.sha, 'نوع السجل': 'من الجوال' };
+  // the data rides inside the PDF so the PC adds it to the log when it reads the file
+  let bytes = E.bytes;
+  try{ const { PDFDocument } = await needPdfLib(); const doc = await PDFDocument.load(bytes, {ignoreEncryption:true});
+    doc.setTitle(name.replace(/\.pdf$/,'')); doc.setSubject(JSON.stringify({ kff: 1, row })); doc.setCreator('نظام أرشفة المعاملات - قطاع الوقاية');
+    bytes = (await doc.save()).buffer; }catch(e){ console.warn(e); }
+  const file = new File([bytes], name, { type:'application/pdf' });
+  const url = URL.createObjectURL(file);
+  const canShare = navigator.canShare && navigator.canShare({ files:[file] });
+  openModal(`<h3 style="margin-top:0">الملف جاهز للرفع</h3>
+    <div class="serial-full"><code>${esc(name)}</code></div>
+    <p class="small"><b>ارفعه في هالمجلد:</b><br>📂 ${esc(segs.slice(1).join(' / '))}</p>
+    <ol class="small" style="line-height:1.9;padding-inline-start:18px">
+      <li>${canShare ? 'اضغط <b>«مشاركة إلى OneDrive»</b> واختر OneDrive، وبعدها اختر المجلد فوق' : 'اضغط <b>«تنزيل الملف»</b>'}.</li>
+      <li>أو افتح المجلد في OneDrive واضغط <b>＋ ← رفع</b> واختر الملف.</li>
+    </ol>
+    <div class="actions">${canShare ? '<button class="btn" id="ph-share">📤 مشاركة إلى OneDrive</button>' : ''}<a class="btn light" id="ph-dl" href="${url}" download="${esc(name)}">⬇ تنزيل الملف</a>
+      <a class="btn light" href="${esc(folderUrl(segs))}" target="_blank" rel="noopener">📂 فتح المجلد في OneDrive</a></div>
+    <p class="small muted">بيانات الغلاف محفوظة داخل الملف نفسه، وتنضاف للسجل أول ما ينفتح النظام من الكمبيوتر. الرقم ${esc(pad(seqN,6))} مأخوذ من فهرس الجوال، فإذا أحد ثاني أدخل معاملة بنفس الوقت، فحص الأرشيف بالكمبيوتر بينبهك.</p>
+    <div class="actions"><button class="btn light" id="ph-done">تمام — معاملة جديدة</button></div>`);
+  if ($('#ph-share')) $('#ph-share').onclick = async () => { try{ await navigator.share({ files:[file], title:name }); }catch(e){ if (e.name!=='AbortError') toast('تعذرت المشاركة — استخدم التنزيل'); } };
+  $('#ph-done').onclick = () => { closeModal(); URL.revokeObjectURL(url); S.maxSeq = seqN; clearEntry(); setStats(); };
+}
 async function saveEntry(){
   const f = currentForm(); const v = validate(f);
+  if (MODE==='mobile'){ if (v.errs.length){ $('#msgs').innerHTML=''; v.errs.forEach(e=>addMsg('e', e)); return; } return phoneSave(f); }
   if (v.errs.length){ $('#msgs').innerHTML=''; v.errs.forEach(e=>addMsg('e', e)); return; }
   if (v.warns.length){
     const ok = await confirmModal('تنبيهات قبل الحفظ', v.warns.map(w=>'• '+w).join('\n') + '\n\nتبي تكمل الحفظ؟');
@@ -1356,7 +1520,7 @@ async function saveEntry(){
     applyMeta(d, null, row); d.hay = haystack(d); S.docs.push(d); S.docByName.set(name, d);
     S.maxSeq = Math.max(S.maxSeq, seqN); PROFILES = null;
     $('#st4').classList.add('done');
-    setStats(); fillFilterOptions(); runSearch(); renderKpis();
+    setStats(); fillFilterOptions(); runSearch(); renderKpis(); writeMobileIndexSoon();
     showCover(d, row);
     clearEntry();
   }catch(e){ console.error(e); addMsg('e', 'تعذر الحفظ: ' + e.message); }
@@ -1384,6 +1548,7 @@ async function createCompanyFolder(c){
 /* --- new company --- */
 async function newCompanyDialog(){
   if (!S.ready) return toast('اربط مجلد الأرشيف أول');
+  if (MODE==='mobile') return toast('إضافة شركة جديدة تنسوى من الكمبيوتر، لأنها تنشئ مجلدات الشركة كاملة', 5000);
   const nextNo = pad(Math.max(0, ...[...S.companies.keys()].map(n=>parseInt(n,10)||0)) + 1, 3);
   const html = `<h3 style="margin-top:0">إضافة شركة جديدة</h3>
     <p class="small muted">قبل الإضافة تأكد إن الشركة مو موجودة باسم ثاني أو بالإنجليزي. النظام ينشئ مجلدها من «قالب شركة جديدة».</p>
@@ -1523,14 +1688,14 @@ function renderResults(res, toks, raw){
   const anyFilter = raw || [...$$('.filters select')].some(s=>s.value);
   $('#sumText').textContent = S.ready ? (anyFilter ? `${total} نتيجة` : `كل المعاملات (${total})`) : '';
   const idx = S.docs.filter(d=>d.text).length, files = S.docs.filter(d=>!d.noFile).length;
-  $('#sumIdx').innerHTML = S.ready && idx < files ? `البحث داخل نصوص الملفات يشمل ${idx} من ${files} — <a href="#" id="goIdx">كمّل الفهرسة</a>` : '';
+  $('#sumIdx').innerHTML = S.ready && idx < files && MODE!=='mobile' ? `البحث داخل نصوص الملفات يشمل ${idx} من ${files} — <a href="#" id="goIdx">كمّل الفهرسة</a>` : '';
   const gi = $('#goIdx'); if (gi) gi.onclick = e => { e.preventDefault(); switchTab('index'); };
-  if (!S.ready){ $('#results').innerHTML = '<div class="empty">اربط مجلد الأرشيف عشان تبدأ البحث</div>'; return; }
+  if (!S.ready){ $('#results').innerHTML = `<div class="empty">${IS_PHONE ? 'اضغط «فتح الأرشيف» فوق عشان تبدأ البحث' : 'اربط مجلد الأرشيف عشان تبدأ البحث'}</div>`; return; }
   if (!total){ $('#results').innerHTML = '<div class="empty">ما فيه نتائج. جرّب كلمة ثانية أو شيل بعض الفلاتر.</div>'; return; }
   $('#results').innerHTML = `<table class="tbl"><thead><tr><th>الرقم</th><th>الشركة</th><th>القسم / النوع</th><th>الخدمة</th><th>السنة</th><th>الموضوع</th><th>الحالة</th></tr></thead><tbody>${
     shown.map((r,i)=>{ const d = r.d; const c = S.companies.get(d.co)||{};
       const st = TYPES[d.sec] ? typeName(d.sec,d.tt) : (d.sub ? subName(d.sec,d.sub) : '');
-      return `<tr class="r" data-i="${i}"><td class="num">${esc(d.name.replace(/\.pdf$/i,''))}</td><td><b>${esc(d.co)}</b> ${hl(c.name||'', toks)}</td><td>${esc(d.sec)} ${esc(SEC[d.sec]||'')}${st?'<br><span class="muted small">'+hl(st,toks)+'</span>':''}</td><td class="small">${esc(SVC[d.vv]?.name||'')}</td><td>${d.yy?'20'+esc(d.yy):''}</td><td>${hl(d.subject||'',toks)}${snippet(d,toks)}</td><td>${statusBadge(d)}</td></tr>`; }).join('')
+      return `<tr class="r" data-i="${i}"><td class="num">${esc(d.name.replace(/\.pdf$/i,''))} <span class="only-mobile">${statusBadge(d)}</span></td><td><b>${esc(d.co)}</b> ${hl(c.name||'', toks)}</td><td data-l>${esc(d.sec)} ${esc(SEC[d.sec]||'')}${st?' · <span class="muted small">'+hl(st,toks)+'</span>':''}</td><td class="small" data-l>${esc(SVC[d.vv]?.name||'')}${d.yy?' · 20'+esc(d.yy):''}</td><td class="only-desktop">${d.yy?'20'+esc(d.yy):''}</td><td data-l>${hl(d.subject||'',toks)}${snippet(d,toks)}</td><td class="only-desktop">${statusBadge(d)}</td></tr>`; }).join('')
   }</tbody></table>${total>SEARCH_LIMIT?`<div class="actions" style="justify-content:center"><button class="btn light" id="more">عرض المزيد (${total-SEARCH_LIMIT})</button></div>`:''}`;
   $$('#results tr.r').forEach(tr=>tr.onclick=()=>openDrawer(shown[+tr.dataset.i].d, toks));
   const m = $('#more'); if (m) m.onclick = () => { SEARCH_LIMIT += 200; runSearch(); };
@@ -1550,6 +1715,7 @@ function renderCompanyCard(toks, extra, F){
 
 /* --- drawer (document details + edit) --- */
 async function openDoc(d){
+  if (!d.handle && d.url){ const a = document.createElement('a'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); return; }
   if (!d.handle) return toast('الملف غير موجود في المجلد');
   try{ const f = await d.handle.getFile(); const url = URL.createObjectURL(f); window.open(url, '_blank'); setTimeout(()=>URL.revokeObjectURL(url), 60000); }
   catch(e){ toast('تعذر فتح الملف: '+e.message); }
@@ -1575,7 +1741,7 @@ function openDrawer(d, toks=[]){
       ${d.misplaced?'<div>تنبيه</div><div style="color:var(--rose-ink)">رقم الملف ما يطابق المجلد اللي هو فيه — يحتاج مراجعة</div>':''}
     </div>
     <div class="actions">
-      ${d.handle?'<button class="btn" id="dw-open">📄 فتح الملف</button>':''}
+      ${d.handle||d.url?'<button class="btn" id="dw-open">📄 فتح الملف</button>':''}
       <button class="btn light" id="dw-co">كل ملفات الشركة</button>
       ${d.handle?'<button class="btn light" id="dw-edit">✏️ تعديل البيانات</button>':''}
       ${d.handle && !info?'<button class="btn light" id="dw-ocr">🤖 اقرأ الملف الحين</button>':''}
@@ -1624,6 +1790,7 @@ function editDoc(d){
    =================================================================== */
 const IDX = { running: false, stop: false };
 function renderKpis(){
+  if (MODE==='mobile'){ $('#kpis').innerHTML = `<div class="kpi" style="grid-column:1/-1"><b>📱</b><span>الفهرسة وفحص الأرشيف تشتغل من الكمبيوتر بس. فهرس الجوال آخر تحديث له ${fmtDate(S.mobileGenerated)} — فيه ${S.docs.length} معاملة.</span></div>`; ['#btnIndex','#btnAudit','#btnFillMissing','#btnExport'].forEach(x=>$(x).disabled=true); return; }
   const files = S.docs.filter(d=>!d.noFile); const idx = files.filter(d=>d.text).length;
   const missSubj = files.filter(d=>!d.subject).length;
   $('#kpis').innerHTML = [[files.length,'ملف في الأرشيف'],[idx,'ملف مقروء نصه'],[files.length-idx,'باقي للفهرسة'],[missSubj,'ملف بدون موضوع']].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
@@ -1639,6 +1806,11 @@ async function indexOne(d){
   else { const w = await OCR.get($('#set-langs').value); const bmp = await createImageBitmap(f); const cv = document.createElement('canvas'); cv.width=bmp.width; cv.height=bmp.height; cv.getContext('2d').drawImage(bmp,0,0); r = { text: (await w.recognize(cv)).data.text, pages: 1 }; }
   S.textIndex.files[d.rel] = { size: f.size, mtime: f.lastModified, sha, pages: r.pages, text: r.text, at: new Date().toISOString() };
   d.text = r.text; d.hay = haystack(d); PROFILES = null;
+  // a file prepared on a phone carries its cover data inside the PDF
+  if (/\.pdf$/i.test(d.name) && !S.log.some(x=>NFC(x['اسم الملف'])===d.name)){
+    try{ const pdfjs = await needPdfjs(); const pdf = await pdfjs.getDocument({data:new Uint8Array(buf.slice(0))}).promise; const meta = await pdf.getMetadata();
+      const subj = meta?.info?.Subject; if (subj && subj.startsWith('{')){ const j = JSON.parse(subj); if (j.kff && j.row){ j.row['المسار'] = d.rel; await appendLog(j.row); applyMeta(d, null, j.row); d.hay = haystack(d); } } }catch(e){}
+  }
 }
 async function startIndexing(){
   if (!S.ready) return toast('اربط مجلد الأرشيف أول');
@@ -1656,7 +1828,7 @@ async function startIndexing(){
     if (++since >= 5){ since = 0; await saveTextIndex(); }
     if (n%3===0) renderKpis();
   }
-  await saveTextIndex();
+  await saveTextIndex(); writeMobileIndexSoon();
   IDX.running = false; $('#btnIndex').classList.remove('hidden'); $('#btnStop').classList.add('hidden');
   renderKpis(); setStats(); runSearch(); idxLog(IDX.stop ? 'توقفت الفهرسة' : 'خلصت الفهرسة');
 }
@@ -1743,7 +1915,7 @@ function wire(){
   $('#btnRescan').onclick = async () => { $('#btnRescan').disabled = true; await loadAll(); $('#btnRescan').disabled = false; toast('تم تحديث الأرشيف'); };
   const drop = $('#drop');
   drop.onclick = () => $('#fileInput').click();
-  $('#fileInput').onchange = e => onFiles(e.target.files);
+  $('#fileInput').onchange = e => { const fs = [...e.target.files]; e.target.value=''; onFiles(E._append ? [...E.files, ...fs] : fs); E._append = false; };
   ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', e => onFiles(e.dataTransfer.files));
@@ -1751,6 +1923,11 @@ function wire(){
   $('#pvPrev').onclick = async () => { if (E.page > 1){ E.page--; await drawPage(); } };
   $('#btnOpenNew').onclick = () => { if (!E.bytes) return; const u = URL.createObjectURL(new Blob([E.bytes],{type:'application/pdf'})); window.open(u,'_blank'); setTimeout(()=>URL.revokeObjectURL(u),60000); };
   $('#btnClear').onclick = clearEntry;
+  $('#btnCam').onclick = () => { E._append = false; $('#camInput').click(); };
+  $('#camInput').onchange = e => { const fs = [...e.target.files]; e.target.value=''; onFiles(E._append ? [...E.files, ...fs] : fs); };
+  $('#btnAddPage').onclick = () => { E._append = true; $('#camInput').click(); };
+  $('#btnAddFile').onclick = () => { E._append = true; $('#fileInput').click(); };
+  $('#set-web').onchange = saveConfig;
   $('#btnSave').onclick = saveEntry;
   $('#btnRerun').onclick = runAutoRead;
   $('#btnNewCompany').onclick = newCompanyDialog;
