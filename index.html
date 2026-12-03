@@ -135,6 +135,14 @@ main{padding:22px 28px 60px;max-width:1500px;margin:0 auto}
 .tbl th{background:#f1efe7;text-align:right;font-size:12.5px;color:var(--navy);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl td{padding:10px;border-bottom:1px solid #f0eee7;vertical-align:top;font-size:13.5px}
 .tbl tr.r{cursor:pointer}
+.btbl td{vertical-align:middle;font-size:12.5px;padding:7px 8px}
+.btbl select,.btbl input[type=date]{font-size:12.5px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:230px;width:100%}
+.btbl .fname{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.btbl .ser{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--green);white-space:nowrap;direction:ltr;display:inline-block}
+.btbl .pth{font-size:11.5px;color:var(--muted);max-width:260px}
+.btbl tr.ok td{background:#f7fcf9}.btbl tr.bad td{background:#fffaf0}.btbl tr.saved td{background:#eef8f2}.btbl tr.off td{opacity:.55}
+.bst{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.bst.wait{background:#eee;color:#666}.bst.run{background:#e8f0fb;color:#1d4f91}.bst.ok{background:#e3f5ea;color:#11643a}.bst.bad{background:#fdf0d9;color:#8a5a00}.bst.err{background:#fde4e1;color:#a02a1a}.bst.done{background:#11643a;color:#fff}
 .tbl tr.r:hover td{background:#f6fbf8}
 .tbl .num{font-family:Consolas,monospace;direction:ltr;white-space:nowrap;color:var(--green2);font-weight:700}
 .snip{color:var(--muted);font-size:12.5px;margin-top:3px}
@@ -248,6 +256,7 @@ mark{background:#ffe58f;color:inherit;border-radius:3px;padding:0 1px}
   <div class="stats" id="stats"></div>
   <nav class="tabs">
     <button class="tab on" data-tab="entry">➕ إدخال معاملة</button>
+    <button class="tab" data-tab="batch">📥 إدخال جماعي</button>
     <button class="tab" data-tab="search">🔍 البحث</button>
     <button class="tab" data-tab="index">🧠 الفهرسة والمراجعة</button>
   </nav>
@@ -378,6 +387,24 @@ mark{background:#ffe58f;color:inherit;border-radius:3px;padding:0 1px}
   </section>
 
   <!-- ============ SEARCH ============ -->
+  <!-- ============ BATCH ============ -->
+  <section id="tab-batch" class="hidden">
+    <div class="card">
+      <span class="eyebrow">إدخال جماعي</span>
+      <h3>حط كل المعاملات الجديدة مرة وحدة</h3>
+      <p class="small muted" style="margin-top:-6px">كل ملف = معاملة مستقلة. النظام يقرأ كل ملف ويحدد الشركة والقسم والخدمة والمعدة، ويطلع لك الرقم والمجلد. راجع الجدول، عدّل اللي يحتاج، واضغط «حفظ الكل» — وكل ملف ينحفظ في مجلده ويتسجل في الفهرس.</p>
+      <div class="drop" id="bDrop"><div class="big">📥</div><b>اسحب الملفات هنا أو اضغط للاختيار</b><div class="small muted">PDF أو صور — تقدر تختار عشرات الملفات مرة وحدة</div></div>
+      <input type="file" id="bInput" accept="application/pdf,image/*" multiple hidden>
+      <div id="bStatus" class="small" style="margin:12px 0 6px"></div>
+      <div id="bTable" style="overflow-x:auto"></div>
+      <div class="actions">
+        <button class="btn" id="bSave" disabled>💾 حفظ الكل</button>
+        <button class="btn light" id="bClear">🗑 مسح القائمة</button>
+        <span class="small muted" id="bHint"></span>
+      </div>
+    </div>
+  </section>
+
   <section id="tab-search" class="hidden">
     <div class="sbox">
       <span class="ic">🔍</span>
@@ -1489,6 +1516,15 @@ async function saveEntry(){
   }
   E.busy = true; $('#btnSave').disabled = true; $('#btnSave').textContent = '⏳ جاري الحفظ…';
   try{
+    const { d, row } = await saveRecord(f, { bytes:E.bytes, sha:E.sha, pages:E.pages, text:E.text, missing:missingDocs() });
+    $('#st4').classList.add('done');
+    setStats(); fillFilterOptions(); runSearch(); renderKpis(); writeMobileIndexSoon();
+    showCover(d, row);
+    clearEntry();
+  }catch(e){ console.error(e); addMsg('e', 'تعذر الحفظ: ' + e.message); }
+  E.busy = false; $('#btnSave').textContent = '💾 حفظ المعاملة في الأرشيف'; updateSerial();
+}
+async function saveRecord(f, x){
     // 1) fresh sequence: re-read the shared log in case a colleague saved meanwhile
     await loadLog(); let seqN = S.maxSeq + 1;
     for (const r of S.log){ const s = parseSerial(r['اسم الملف']||''); if (s && !s.legacy) seqN = Math.max(seqN, s.seqN+1); }
@@ -1500,31 +1536,26 @@ async function saveEntry(){
     let name;
     for (;;){ name = serialOf(f, pad(seqN,6)) + '.pdf'; if (!(await FS.exists(dir, name)) && !S.docByName.has(name)) break; seqN++; }
     // 3) write the PDF
-    const fh = await FS.write(dir, name, E.bytes);
+    const fh = await FS.write(dir, name, x.bytes);
     const rel = [NAMES.companies, f.c.folder || coDir.name, ...segs, name].join('/');
     // 4) log row
     const row = {
       'رقم الشركة': f.c.no, 'اسم الشركة': f.c.name, 'المجلد الرئيسي': secFolder(f.sec),
       'نوع المعدة (للأقسام 03 و04 و05)': TYPES[f.sec] ? typeName(f.sec, f.tt) : (SUBS[f.sec] && f.sub ? subName(f.sec,f.sub) : ''),
       'نوع الطلب': f.kind, 'نوع الخدمة': SVC[f.svc]?.name || '', 'تاريخ الطلب': isoDate(f.date), 'تاريخ انتهاء الاعتماد أو الترخيص': isoDate(f.exp),
-      'موضوع الطلب': f.subject, 'عدد الصفحات': E.pages, 'اسم الملف': name, 'المستندات الناقصة': missingDocs(), 'من قام بالمسح': f.scanner,
-      'تاريخ الرفع': isoDate(new Date()), 'حالة المعاملة': f.status, 'ملاحظات': f.notes, 'المسار': rel, 'بصمة الملف': E.sha, 'نوع السجل': 'جديد'
+      'موضوع الطلب': f.subject, 'عدد الصفحات': x.pages, 'اسم الملف': name, 'المستندات الناقصة': (x.missing||''), 'من قام بالمسح': f.scanner,
+      'تاريخ الرفع': isoDate(new Date()), 'حالة المعاملة': f.status, 'ملاحظات': f.notes, 'المسار': rel, 'بصمة الملف': x.sha, 'نوع السجل': x.kindOfRecord || 'جديد'
     };
     await appendLog(row);
     // 5) text index
-    S.textIndex.files[rel] = { size: E.bytes.byteLength, sha: E.sha, pages: E.pages, text: E.text, at: new Date().toISOString(), by: f.scanner };
-    await saveTextIndex();
+    S.textIndex.files[rel] = { size: x.bytes.byteLength, sha: x.sha, pages: x.pages, text: x.text, at: new Date().toISOString(), by: f.scanner };
+    if (!x.deferIndex) await saveTextIndex();
     // 6) in-memory doc
     const ser = parseSerial(name);
-    const d = { name, handle: fh, rel, co:f.c.no, sec:f.sec, tt: TYPES[f.sec]?f.tt:'00', sub:f.sub, vv:f.svc, yy:ser.yy, seq:ser.seq, serial:ser, source:'file', text:E.text };
+    const d = { name, handle: fh, rel, co:f.c.no, sec:f.sec, tt: TYPES[f.sec]?f.tt:'00', sub:f.sub, vv:f.svc, yy:ser.yy, seq:ser.seq, serial:ser, source:'file', text:x.text };
     applyMeta(d, null, row); d.hay = haystack(d); S.docs.push(d); S.docByName.set(name, d);
     S.maxSeq = Math.max(S.maxSeq, seqN); PROFILES = null;
-    $('#st4').classList.add('done');
-    setStats(); fillFilterOptions(); runSearch(); renderKpis(); writeMobileIndexSoon();
-    showCover(d, row);
-    clearEntry();
-  }catch(e){ console.error(e); addMsg('e', 'تعذر الحفظ: ' + e.message); }
-  E.busy = false; $('#btnSave').textContent = '💾 حفظ المعاملة في الأرشيف'; updateSerial();
+    return { d, row, name };
 }
 async function appendLog(row){
   const t = await FS.readText(S.indexDir, NAMES.log);
@@ -1907,8 +1938,153 @@ function confirmModal(title, text){
   });
 }
 
+
+/* ===================================================================
+   BATCH ENTRY — many files, one transaction each
+   =================================================================== */
+const B = { items: [], running: false, saving: false, coOpts: '' };
+const BST = { wait:['wait','بالانتظار'], run:['run','يقرأ…'], ok:['ok','جاهز ✓'], chk:['bad','جاهز — راجع الشركة'], bad:['bad','ناقص'], dup:['bad','مكرر'], err:['err','تعذر'], saved:['done','انحفظ ✓'] };
+function bCoOptions(){ return [...S.companies.values()].sort((a,b)=>a.no.localeCompare(b.no)).map(c=>`<option value="${c.no}">${esc(c.no+' - '+c.name)}</option>`).join(''); }
+async function bAdd(list){
+  if (MODE==='mobile') return toast('الإدخال الجماعي يشتغل من الكمبيوتر بس — من الجوال استخدم «إدخال معاملة»', 5000);
+  if (!S.ready) return toast('اربط مجلد الأرشيف أول');
+  const files = [...list].filter(f=>/pdf|image/.test(f.type) || /\.(pdf|jpe?g|png)$/i.test(f.name));
+  if (!files.length) return toast('الملفات لازم تكون PDF أو صور');
+  for (const file of files) B.items.push({ id: Math.random().toString(36).slice(2), file, state:'wait', include:true, f:{} });
+  B.coOpts = bCoOptions(); bRender(); bProcess();
+}
+function bDefaultType(f, sg){
+  if (TYPES[f.sec]){ const t = sg.types.find(x=>x.sec===f.sec); return t ? t.tt : ''; }
+  if (SUBS[f.sec]){ const s = SVC[f.svc]; if (s?.sub && s.sec===f.sec) return s.sub; return sg.sec===f.sec ? (sg.sub||'') : ''; }
+  return '';
+}
+async function bProcess(){
+  if (B.running) return; B.running = true;
+  for (const it of B.items){
+    if (it.state!=='wait') continue;
+    it.state = 'run'; it.step = 'يجهز الملف…'; bRender();
+    try{
+      it.bytes = await combineToPdf([it.file]);
+      it.sha = await sha256(it.bytes);
+      const r = await readPdfText(it.bytes, 3, $('#set-langs').value || 'ara+eng', (i,n,k)=>{ it.step = (k==='ocr'?'يقرأ صفحة ':'يفحص صفحة ')+i+' من '+n; bStep(it); });
+      it.pages = r.pages; it.text = r.text;
+      const sg = classify(it.text); it.sugg = sg;
+      const top = sg.companies[0];
+      const f = { co: top && top.score>=.55 ? top.no : '', coScore: top ? Math.round(top.score*100) : 0, sec: sg.sec||'', svc:'', t:'', kind: sg.kind,
+        date: sg.dates.approval || null, exp: sg.dates.expiry || null, subject: sg.subject || '', status: sg.status || 'معتمدة' };
+      const svcs = SEC_SVCS[f.sec] || []; f.svc = svcs.includes(sg.svc) ? sg.svc : (svcs.length===1 ? svcs[0] : '');
+      f.t = bDefaultType(f, sg);
+      it.f = f;
+      const inArch = Object.entries(S.textIndex.files).find(([k,v])=>v.sha===it.sha);
+      const inBatch = B.items.find(o=>o!==it && o.sha===it.sha);
+      if (inArch){ it.dup = 'موجود في الأرشيف: ' + inArch[0].split('/').slice(1).join(' / '); it.include = false; }
+      else if (inBatch){ it.dup = 'نفس ملف «' + inBatch.file.name + '» في هالقائمة'; it.include = false; }
+      it.state = 'ready';
+    }catch(e){ console.error(e); it.state = 'err'; it.err = e.message; }
+    bRender();
+  }
+  B.running = false; bRender();
+}
+function bForm(it){
+  const c = S.companies.get(it.f.co) || null, sec = it.f.sec;
+  let tt = '00', sub = ''; if (TYPES[sec]) tt = it.f.t || ''; else if (SUBS[sec]) sub = it.f.t || '';
+  const yy = pad((it.f.date || new Date()).getFullYear()%100, 2);
+  return { c, sec, tt, sub, svc: it.f.svc, yy, date: it.f.date, exp: it.f.exp, kind: it.f.kind, subject: it.f.subject, status: it.f.status,
+    scanner: ($('#f-scanner').value||'').trim(), notes: '' };
+}
+function bErrors(it){
+  const f = bForm(it), e = [];
+  if (!f.c) e.push('الشركة'); if (!f.sec) e.push('القسم'); if (!f.svc) e.push('الخدمة');
+  if (TYPES[f.sec] && !f.tt) e.push('نوع المعدة');
+  const s = SVC[f.svc]; if (s && s.sec==='EQ' && !['03','04','05'].includes(f.sec)) e.push('الخدمة ما تناسب القسم');
+  return e;
+}
+function bStatusOf(it){
+  if (it.state==='saved') return 'saved'; if (it.state==='err') return 'err'; if (it.state!=='ready') return it.state;
+  if (it.dup) return 'dup'; if (bErrors(it).length) return 'bad'; return (it.f.coScore < 85 && !it.f.coTouched) ? 'chk' : 'ok';
+}
+function bTypeCell(it){
+  const sec = it.f.sec, svc = it.f.svc;
+  if (TYPES[sec]) return `<select data-k="t"><option value="">اختر المعدة</option>${TYPES[sec].map((n,i)=>`<option value="${pad(i+1,2)}" ${it.f.t===pad(i+1,2)?'selected':''}>${pad(i+1,2)} — ${esc(n)}</option>`).join('')}</select>`;
+  if (SUBS[sec]){ const fixed = SVC[svc]?.sub && SVC[svc].sec===sec;
+    return `<select data-k="t" ${fixed?'disabled':''}><option value="">داخل القسم مباشرة</option>${SUBS[sec].map((n,i)=>`<option value="${pad(i+1,2)}" ${it.f.t===pad(i+1,2)?'selected':''}>${pad(i+1,2)} — ${esc(n)}</option>`).join('')}</select>`; }
+  return '<span class="muted">—</span>';
+}
+function bRender(){
+  const box = $('#bTable'); if (!box) return;
+  const n = B.items.length;
+  if (!n){ box.innerHTML = ''; $('#bStatus').textContent = ''; $('#bSave').disabled = true; $('#bHint').textContent = ''; return; }
+  let seq = S.maxSeq;
+  const rows = B.items.map((it, idx)=>{
+    const st = bStatusOf(it); const [cls, label] = BST[st];
+    const ready = it.state==='ready';
+    let serial = '', path = '';
+    if (it.state==='saved'){ serial = it.savedName; path = it.savedPath; }
+    else if (ready){ const f = bForm(it); const willSave = it.include && (st==='ok'||st==='chk'); if (willSave) seq++;
+      serial = serialOf(f, willSave ? pad(seq,6) : '------') + '.pdf';
+      path = f.c && f.sec ? targetSegs(f).slice(1).join(' / ') : ''; }
+    const why = st==='chk' ? `تطابق اسم الشركة ${it.f.coScore}% — تأكد إنها صح` : st==='bad' ? 'ناقص: ' + bErrors(it).join('، ') : st==='dup' ? it.dup : st==='err' ? it.err : st==='run' ? (it.step||'') : '';
+    const dis = (it.state!=='ready' || B.saving) ? 'disabled' : '';
+    const svcs = SEC_SVCS[it.f.sec] || [];
+    return `<tr data-id="${it.id}" class="${(st==='ok'||st==='chk')&&it.include?'ok':st==='saved'?'saved':st==='bad'?'bad':''} ${it.include||st==='saved'?'':'off'}">
+      <td>${it.state==='ready' ? `<input type="checkbox" data-k="inc" ${it.include?'checked':''} ${B.saving?'disabled':''} title="ينحفظ؟">` : idx+1}</td>
+      <td><span class="fname" title="${esc(it.file.name)}">${esc(it.file.name)}</span>${it.bytes?`<a href="#" data-k="view" class="small">👁 عرض</a>`:''}${it.f.coScore&&ready?` <span class="small muted">· تطابق ${it.f.coScore}%</span>`:''}</td>
+      <td><select data-k="co" ${dis}><option value="">اختر الشركة</option>${B.coOpts}</select></td>
+      <td><select data-k="sec" ${dis}><option value="">القسم</option>${SECTIONS.map(x=>`<option value="${x[0]}" ${it.f.sec===x[0]?'selected':''}>${x[0]} — ${esc(x[1])}</option>`).join('')}</select></td>
+      <td><select data-k="svc" ${dis||(!it.f.sec?'disabled':'')}><option value="">${it.f.sec?'الخدمة':'—'}</option>${svcs.map(c=>`<option value="${c}" ${it.f.svc===c?'selected':''}>${c} — ${esc(SVC[c].name)}</option>`).join('')}</select></td>
+      <td>${ready || it.state==='saved' ? bTypeCell(it).replace('<select', `<select ${dis}`) : ''}</td>
+      <td><input type="date" data-k="date" value="${it.f.date?isoDate(it.f.date):''}" ${dis}></td>
+      <td><span class="ser">${esc(serial)}</span><div class="pth">${esc(path)}</div></td>
+      <td><span class="bst ${cls}">${label}</span>${why?`<div class="small muted" style="max-width:220px">${esc(why)}</div>`:''}</td>
+      <td>${it.state!=='saved' && !B.saving ? '<a href="#" data-k="del" title="شيل من القائمة">✕</a>' : ''}</td></tr>`;
+  });
+  box.innerHTML = `<table class="tbl btbl"><thead><tr><th>✓</th><th>الملف</th><th>الشركة</th><th>القسم</th><th>الخدمة</th><th>المعدة / المجلد الفرعي</th><th>التاريخ</th><th>الرقم والمجلد</th><th>الحالة</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  B.items.forEach(it=>{ const sel = box.querySelector(`tr[data-id="${it.id}"] select[data-k=co]`); if (sel) sel.value = it.f.co || ''; });
+  const c = { ok:0, bad:0, run:0, saved:0, dup:0, err:0 };
+  B.items.forEach(it=>{ const st = bStatusOf(it); if ((st==='ok'||st==='chk') && it.include){ c.ok++; if (st==='chk') c.chk=(c.chk||0)+1; } else if (st==='bad' && it.include) c.bad++; else if (st==='run'||st==='wait') c.run++; else if (st==='saved') c.saved++; else if (st==='dup') c.dup++; else if (st==='err') c.err++; });
+  $('#bStatus').innerHTML = `<b>${n}</b> ملف — ` + [c.run?`⏳ ${c.run} قيد القراءة`:'', c.ok?`✅ ${c.ok} جاهز`:'', c.chk?`👀 ${c.chk} منها راجع اسم الشركة`:'', c.bad?`⚠️ ${c.bad} ناقص بيانات`:'', c.dup?`🔁 ${c.dup} مكرر`:'', c.err?`❌ ${c.err} تعذر`:'', c.saved?`💾 ${c.saved} انحفظ`:''].filter(Boolean).join(' · ');
+  $('#bSave').disabled = B.saving || !c.ok || c.bad>0;
+  $('#bSave').textContent = B.saving ? '⏳ جاري الحفظ…' : `💾 حفظ الكل (${c.ok})`;
+  $('#bHint').textContent = c.bad ? 'كمّل البيانات الناقصة (المظللة بالأصفر) أو شيل علامة ✓ عنها' : c.run ? 'تقدر تراجع الجاهز وهو يكمل القراءة' : '';
+}
+function bStep(it){ const tr = $('#bTable')?.querySelector(`tr[data-id="${it.id}"] .bst`); if (tr && tr.nextElementSibling) tr.nextElementSibling.textContent = it.step; else if (tr) tr.insertAdjacentHTML('afterend', `<div class="small muted">${esc(it.step)}</div>`); }
+function bOnChange(e){
+  const el = e.target, tr = el.closest('tr[data-id]'); if (!tr) return;
+  const it = B.items.find(x=>x.id===tr.dataset.id); if (!it) return; const k = el.dataset.k;
+  if (k==='inc') it.include = el.checked;
+  else if (k==='co'){ it.f.co = el.value; it.f.coTouched = true; }
+  else if (k==='sec'){ it.f.sec = el.value; const svcs = SEC_SVCS[it.f.sec]||[]; it.f.svc = svcs.includes(it.sugg?.svc) ? it.sugg.svc : (svcs.length===1 ? svcs[0] : ''); it.f.t = bDefaultType(it.f, it.sugg || {types:[]}); }
+  else if (k==='svc'){ it.f.svc = el.value; it.f.t = bDefaultType(it.f, it.sugg || {types:[]}); if (['02','06','15'].includes(it.f.svc)) it.f.kind = 'تجديد'; }
+  else if (k==='t') it.f.t = el.value;
+  else if (k==='date') it.f.date = el.value ? new Date(el.value) : null;
+  bRender();
+}
+function bOnClick(e){
+  const a = e.target.closest('a[data-k]'); if (!a) return; e.preventDefault();
+  const tr = a.closest('tr[data-id]'); const it = B.items.find(x=>x.id===tr.dataset.id); if (!it) return;
+  if (a.dataset.k==='view'){ const u = URL.createObjectURL(new Blob([it.bytes],{type:'application/pdf'})); window.open(u,'_blank'); setTimeout(()=>URL.revokeObjectURL(u),60000); }
+  if (a.dataset.k==='del'){ B.items = B.items.filter(x=>x!==it); bRender(); }
+}
+async function bSaveAll(){
+  const todo = B.items.filter(it=>it.state==='ready' && it.include && ['ok','chk'].includes(bStatusOf(it)));
+  if (!todo.length) return;
+  const ok = await confirmModal('حفظ الكل', `بينحفظ ${todo.length} معاملة، كل وحدة في مجلد شركتها وبرقم جديد، وتنضاف للفهرس.\n\nتأكدت من البيانات؟`);
+  if (!ok) return;
+  B.saving = true; bRender(); let done = 0, failed = 0;
+  for (const it of todo){
+    try{
+      const { name, row } = await saveRecord(bForm(it), { bytes: it.bytes, sha: it.sha, pages: it.pages, text: it.text, missing: '', deferIndex: true, kindOfRecord: 'إدخال جماعي' });
+      it.state = 'saved'; it.savedName = name; it.savedPath = row['المسار'].split('/').slice(1, -1).join(' / '); done++;
+    }catch(e){ console.error(e); it.state = 'err'; it.err = 'تعذر الحفظ: ' + e.message; failed++; }
+    bRender();
+  }
+  try{ await saveTextIndex(); }catch(e){ console.error(e); }
+  B.saving = false; setStats(); fillFilterOptions(); runSearch(); renderKpis(); writeMobileIndexSoon(); bRender();
+  toast(`✅ انحفظ ${done} معاملة` + (failed ? ` — ${failed} تعذر` : ''), 6000);
+}
+
 /* ---------------- tabs + wiring ---------------- */
-function switchTab(t){ $$('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t)); ['entry','search','index'].forEach(x=>$('#tab-'+x).classList.toggle('hidden', x!==t)); if (t==='search') setTimeout(()=>$('#q').focus(),50); if (t==='index') renderKpis(); }
+function switchTab(t){ $$('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t)); ['entry','batch','search','index'].forEach(x=>$('#tab-'+x).classList.toggle('hidden', x!==t)); if (t==='search') setTimeout(()=>$('#q').focus(),50); if (t==='index') renderKpis(); }
 function wire(){
   $$('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
   $('#btnPick').onclick = pickFolder;
@@ -1930,6 +2106,16 @@ function wire(){
   $('#set-web').onchange = saveConfig;
   $('#btnSave').onclick = saveEntry;
   $('#btnRerun').onclick = runAutoRead;
+  const bDrop = $('#bDrop');
+  bDrop.onclick = () => $('#bInput').click();
+  $('#bInput').onchange = e => { const fs = [...e.target.files]; e.target.value=''; bAdd(fs); };
+  ['dragenter','dragover'].forEach(ev=>bDrop.addEventListener(ev, e=>{ e.preventDefault(); bDrop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>bDrop.addEventListener(ev, e=>{ e.preventDefault(); bDrop.classList.remove('over'); }));
+  bDrop.addEventListener('drop', e => bAdd(e.dataTransfer.files));
+  $('#bTable').addEventListener('change', bOnChange);
+  $('#bTable').addEventListener('click', bOnClick);
+  $('#bSave').onclick = bSaveAll;
+  $('#bClear').onclick = () => { if (B.running || B.saving) return toast('انتظر لين يخلص'); B.items = []; bRender(); };
   $('#btnNewCompany').onclick = newCompanyDialog;
   let qt; $('#q').oninput = () => { clearTimeout(qt); qt = setTimeout(()=>{ SEARCH_LIMIT = 100; runSearch(); }, 160); };
   $('#qClear').onclick = () => { $('#q').value=''; runSearch(); };
@@ -1944,7 +2130,7 @@ function wire(){
   $('#drawer').onclick = e => { if (e.target.id==='drawer') closeDrawer(); };
   $('#modal').onclick = e => { if (e.target.id==='modal') closeModal(); };
   document.addEventListener('keydown', e => { if (e.key==='Escape'){ closeDrawer(); closeModal(); } });
-  window.addEventListener('beforeunload', e => { if (IDX.running || (E.bytes && !E.busy && $('#f-company').value)){ e.preventDefault(); e.returnValue=''; } });
+  window.addEventListener('beforeunload', e => { if (IDX.running || B.saving || B.items.some(it=>it.state==='ready' && it.include) || (E.bytes && !E.busy && $('#f-company').value)){ e.preventDefault(); e.returnValue=''; } });
 }
 
 initEntryForm(); wire(); updateSerial(); runSearch(); renderKpis();
