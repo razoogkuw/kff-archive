@@ -1014,8 +1014,24 @@ const OCR = {
     this.worker = await Tesseract.createWorker(langs.split('+'), 1, { logger: m => OCR.onlog && OCR.onlog(m) });
     this.langs = langs; return this.worker;
   },
-  onlog: null
+  onlog: null,
+  /* a small pool of workers so several files are read at the same time (batch entry) */
+  pool: [], free: [], waiters: [], made: 0, poolLangs: null,
+  async acquire(langs){
+    if (this.poolLangs !== langs){ for (const w of this.pool){ try{ await w.terminate(); }catch(e){} } this.pool=[]; this.free=[]; this.made=0; this.poolLangs = langs; }
+    if (this.free.length) return this.free.pop();
+    if (this.made < OCR_MAX){ this.made++; await loadScript(LIBS.tesseract); const w = await Tesseract.createWorker(langs.split('+'), 1); this.pool.push(w); return w; }
+    return new Promise(r => this.waiters.push(r));
+  },
+  release(w){ const r = this.waiters.shift(); if (r) r(w); else this.free.push(w); }
 };
+const OCR_MAX = window.__ocrMax || Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2)));
+/* enough read? stop early when the company, service and (if needed) equipment are already clear */
+function readEnough(text){
+  if (window.__noEarly) return false;
+  const sg = classify(text), top = sg.companies[0];
+  return !!(top && top.score >= .85 && sg.svc && (!['03','04','05'].includes(sg.sec) || sg.tt));
+}
 async function renderPage(pdf, n, targetW=1700){
   const page = await pdf.getPage(n);
   const v1 = page.getViewport({scale:1});
@@ -1027,7 +1043,7 @@ async function renderPage(pdf, n, targetW=1700){
   return cv;
 }
 /* reads text from a PDF (text layer if it exists, otherwise OCR) */
-async function readPdfText(bytes, maxPages, langs, onStep){
+async function readPdfText(bytes, maxPages, langs, onStep, opts = {}){
   const pdfjs = await needPdfjs();
   const pdf = await pdfjs.getDocument({data: new Uint8Array(bytes.slice(0))}).promise;
   const n = Math.min(pdf.numPages, maxPages);
@@ -1040,11 +1056,11 @@ async function readPdfText(bytes, maxPages, langs, onStep){
     if (t.replace(/\s/g,'').length < 40){
       onStep && onStep(i, n, 'ocr');
       const cv = await renderPage(pdf, i);
-      const w = await OCR.get(langs);
-      const r = await w.recognize(cv);
-      t = r.data.text;
+      if (opts.pool){ const w = await OCR.acquire(langs); try{ t = (await w.recognize(cv)).data.text; } finally { OCR.release(w); } }
+      else { const w = await OCR.get(langs); t = (await w.recognize(cv)).data.text; }
     }
     out.push(t.replace(/[‎‏]/g,''));
+    if (opts.enough && i < n && opts.enough(out.join('\n\n'))) break;
   }
   return { text: out.join('\n\n---- صفحة ----\n\n'), pages: pdf.numPages };
 }
@@ -1431,7 +1447,7 @@ async function runAutoRead(){
   OCR.onlog = m => { if (m.status==='recognizing text') $('#aiProg').style.width = Math.round(10 + 80*((OCR._p-1+m.progress)/OCR._n)) + '%';
     else if (/load|initializ/.test(m.status)) $('#aiStatus').textContent = 'تجهيز اللغة العربية والإنجليزية (أول مرة تاخذ دقيقة)…'; };
   try{
-    const r = await readPdfText(E.bytes, pages, $('#set-langs').value || 'ara+eng', (i,n,kind)=>{ OCR._p=i; OCR._n=n; $('#aiStatus').textContent = (kind==='ocr'?'يقرأ الصفحة ':'يفحص الصفحة ')+i+' من '+n+'…'; });
+    const r = await readPdfText(E.bytes, pages, $('#set-langs').value || 'ara+eng', (i,n,kind)=>{ OCR._p=i; OCR._n=n; $('#aiStatus').textContent = (kind==='ocr'?'يقرأ الصفحة ':'يفحص الصفحة ')+i+' من '+n+'…'; }, { enough: readEnough });
     E.text = r.text;
     const sg = classify(E.text); E.sugg = sg;
     applySuggestions(sg);
@@ -1958,31 +1974,32 @@ function bDefaultType(f, sg){
   if (SUBS[f.sec]){ const s = SVC[f.svc]; if (s?.sub && s.sec===f.sec) return s.sub; return sg.sec===f.sec ? (sg.sub||'') : ''; }
   return '';
 }
+async function bReadOne(it){
+  it.state = 'run'; it.step = 'يجهز الملف…'; bRender();
+  try{
+    it.bytes = await combineToPdf([it.file]);
+    it.sha = await sha256(it.bytes);
+    const r = await readPdfText(it.bytes, 3, $('#set-langs').value || 'ara+eng', (i,n,k)=>{ it.step = (k==='ocr'?'يقرأ صفحة ':'يفحص صفحة ')+i+' من '+n; bStep(it); }, { pool: true, enough: readEnough });
+    it.pages = r.pages; it.text = r.text;
+    const sg = classify(it.text); it.sugg = sg;
+    const top = sg.companies[0];
+    const f = { co: top && top.score>=.55 ? top.no : '', coScore: top ? Math.round(top.score*100) : 0, sec: sg.sec||'', svc:'', t:'', kind: sg.kind,
+      date: sg.dates.approval || null, exp: sg.dates.expiry || null, subject: sg.subject || '', status: sg.status || 'معتمدة' };
+    const svcs = SEC_SVCS[f.sec] || []; f.svc = svcs.includes(sg.svc) ? sg.svc : (svcs.length===1 ? svcs[0] : '');
+    f.t = bDefaultType(f, sg);
+    it.f = f;
+    const inArch = Object.entries(S.textIndex.files).find(([k,v])=>v.sha===it.sha);
+    const inBatch = B.items.find(o=>o!==it && o.sha===it.sha);
+    if (inArch){ it.dup = 'موجود في الأرشيف: ' + inArch[0].split('/').slice(1).join(' / '); it.include = false; }
+    else if (inBatch){ it.dup = 'نفس ملف «' + inBatch.file.name + '» في هالقائمة'; it.include = false; }
+    it.state = 'ready';
+  }catch(e){ console.error(e); it.state = 'err'; it.err = e.message; }
+  bRender();
+}
 async function bProcess(){
   if (B.running) return; B.running = true;
-  for (const it of B.items){
-    if (it.state!=='wait') continue;
-    it.state = 'run'; it.step = 'يجهز الملف…'; bRender();
-    try{
-      it.bytes = await combineToPdf([it.file]);
-      it.sha = await sha256(it.bytes);
-      const r = await readPdfText(it.bytes, 3, $('#set-langs').value || 'ara+eng', (i,n,k)=>{ it.step = (k==='ocr'?'يقرأ صفحة ':'يفحص صفحة ')+i+' من '+n; bStep(it); });
-      it.pages = r.pages; it.text = r.text;
-      const sg = classify(it.text); it.sugg = sg;
-      const top = sg.companies[0];
-      const f = { co: top && top.score>=.55 ? top.no : '', coScore: top ? Math.round(top.score*100) : 0, sec: sg.sec||'', svc:'', t:'', kind: sg.kind,
-        date: sg.dates.approval || null, exp: sg.dates.expiry || null, subject: sg.subject || '', status: sg.status || 'معتمدة' };
-      const svcs = SEC_SVCS[f.sec] || []; f.svc = svcs.includes(sg.svc) ? sg.svc : (svcs.length===1 ? svcs[0] : '');
-      f.t = bDefaultType(f, sg);
-      it.f = f;
-      const inArch = Object.entries(S.textIndex.files).find(([k,v])=>v.sha===it.sha);
-      const inBatch = B.items.find(o=>o!==it && o.sha===it.sha);
-      if (inArch){ it.dup = 'موجود في الأرشيف: ' + inArch[0].split('/').slice(1).join(' / '); it.include = false; }
-      else if (inBatch){ it.dup = 'نفس ملف «' + inBatch.file.name + '» في هالقائمة'; it.include = false; }
-      it.state = 'ready';
-    }catch(e){ console.error(e); it.state = 'err'; it.err = e.message; }
-    bRender();
-  }
+  const lane = async () => { for (;;){ const it = B.items.find(i=>i.state==='wait'); if (!it) return; it.state = 'run'; await bReadOne(it); } };
+  await Promise.all(Array.from({ length: OCR_MAX }, lane));
   B.running = false; bRender();
 }
 function bForm(it){
